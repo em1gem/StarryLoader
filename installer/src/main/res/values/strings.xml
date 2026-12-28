@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">StarryLoader</string>
+    <string name="intro">Makes a separate, modifiable copy of Fractal Space from the game on this phone. The original is not changed.\n\nUnofficial. Not made or supported by the game\'s developer.</string>
+    <string name="choose_edition">Which version?</string>
+    <string name="edition_ready">%1$s (%2$s)</string>
+    <string name="edition_has_copy">%1$s (%2$s), copy installed</string>
+    <string name="no_game">Fractal Space was not found. Install it from Google Play, then come back.</string>
+
+    <string name="action_install">Make and install copy</string>
+    <string name="action_update">Update installed copy</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_open_prompt">Show Android\'s install prompt</string>
+    <string name="action_allow">Open settings</string>
+    <string name="action_launch">Play the copy</string>
+    <string name="action_copy_details">Copy details</string>
+    <string name="details_copied">Details copied</string>
+
+    <string name="step_prepare">Getting ready</string>
+    <string name="step_check">Checking %1$s</string>
+    <string name="step_patch">Patching %1$s</string>
+    <string name="step_transfer">Handing %1$s to Android</string>
+    <string name="step_waiting">Waiting for Android to install the copy</string>
+    <string name="step_confirm">Confirm the install in Android\'s prompt. The copy then installs by itself.</string>
+    <string name="step_cancelling">Cancelling</string>
+
+    <string name="done">Installed. You will find it next to the original game.</string>
+    <string name="cancelled">Cancelled. Nothing was changed.</string>
+
+    <string name="error_permission">Android needs your permission before StarryLoader can install apps. Turn on \"Allow from this source\", then come back and try again.</string>
+    <string name="error_space">Not enough free space. This needs about %1$s, but only %2$s is free.</string>
+    <string name="error_other_key">A copy made with a different signing key is already installed. Uninstall \"%1$s\" first. This deletes the save in that copy, not in the original.</string>
+    <string name="error_declined">The install was cancelled in Android\'s prompt. Nothing was changed.</string>
+    <string name="error_blocked">Android or the phone maker\'s security app blocked the install.</string>
+    <string name="error_verification">Android could not verify the developer of this copy, so it blocked the install.</string>
+    <string name="error_conflict">The copy conflicts with an app that is already installed.</string>
+    <string name="error_incompatible">Android says the copy does not work on this phone.</string>
+    <string name="error_invalid">Android rejected the copy as damaged.</string>
+    <string name="error_storage">Android ran out of space while installing.</string>
+    <string name="error_timeout">This step took too long and was stopped: %1$s</string>
+    <string name="error_unknown">Something went wrong: %1$s</string>
+</resources>
