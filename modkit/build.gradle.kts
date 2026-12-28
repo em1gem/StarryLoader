@@ -6,7 +6,7 @@ plugins {
 tasks.register<Sync>("modKit") {
     dependsOn(":patcher:lib:buildHost", ":installer:buildGenerator")
     into(layout.buildDirectory.dir("StarryLoader-modkit"))
-    from("starry.ps1", "StarryMod.props", rootProject.file("LICENSE"), rootProject.file("docs/from-melonloader.md"),
+    from("starry.ps1", "starry.sh", "StarryMod.props", rootProject.file("LICENSE"), rootProject.file("docs/from-melonloader.md"),
         rootProject.file("docs/finding-classes.md"))
     into("template") { from("template") }
     into("patcher") { from(project(":patcher:cli").tasks.named("installDist")) { eachFile { path = "patcher/$name" }; include("**/*.jar") } }

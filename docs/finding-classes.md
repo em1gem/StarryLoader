@@ -2,7 +2,7 @@
 
 ## On the PC
 
-`starry.ps1 setup` puts the game's assemblies in `%USERPROFILE%\.starryloader\Free\assemblies` or `HD\assemblies`. Almost everything of interest is in `Assembly-CSharp.dll`.
+The mod kit's `setup` puts the game's assemblies in the folder `.starryloader/Free/assemblies` or `.starryloader/HD/assemblies` in your user folder. Almost everything of interest is in `Assembly-CSharp.dll`.
 
 In Visual Studio, use the Object Browser (Ctrl+Alt+J), or F12 on a class name. [ILSpy](https://github.com/icsharpcode/ILSpy) opens the same files and has a better search.
 

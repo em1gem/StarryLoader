@@ -4,9 +4,9 @@ StarryLoader mods are C# class libraries with Harmony patches, like MelonLoader 
 
 ## First mod
 
-You need Windows, Java 17 or later, the .NET 9 SDK or later (Visual Studio 2022 has it), and `adb` (`winget install Google.PlatformTools`). The game must be on your phone, with USB debugging on.
+You need Java 17 or later, the .NET SDK 9 or later (Visual Studio 2022 has it) and `adb`. To get `adb`, use `winget install Google.PlatformTools` on Windows, `brew install --cask android-platform-tools` on macOS, or the package `adb` or `android-tools` on Linux. The game must be on your phone, with USB debugging on.
 
-Unpack the mod kit somewhere it can stay, open PowerShell in it and run:
+Unpack the mod kit somewhere it can stay, open a terminal in it and run this in PowerShell on Windows:
 
 ```powershell
 .\starry.ps1 setup
@@ -14,7 +14,9 @@ Unpack the mod kit somewhere it can stay, open PowerShell in it and run:
 .\starry.ps1 deploy MyMod
 ```
 
-`setup` makes a second, modded copy of your game called "Starry Dev". `deploy` builds the mod, sends it, restarts that copy and shows the log. In Visual Studio, pick **StarryLoader Mod** under New Project; Ctrl+F5 then does the same as `deploy`.
+On Linux and macOS it is `bash starry.sh setup` and so on, with the same commands. Options are written `--edition HD` instead of `-Edition HD`. This script hasn't been tried on a real Linux or Mac computer yet.
+
+`setup` makes a second, modded copy of your game called "Starry Dev". `deploy` builds the mod, sends it, restarts that copy and shows the log. In Visual Studio on Windows, pick **StarryLoader Mod** under New Project; Ctrl+F5 then does the same as `deploy`.
 
 If Windows refuses to run the script: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, then `Unblock-File .\starry.ps1`.
 
@@ -53,6 +55,6 @@ After a game update, run `setup` again and rebuild your mods.
 - **The mobile game isn't the PC game.** Classes and scenes can differ, see [Finding classes](finding-classes.md). The Free and HD editions differ too: build for the other one with `-Edition Free` or `-Edition HD`.
 - **Not there yet:** load order, dependencies between mods and a helper for native hooks. AssetBundles are untested.
 
-A mod that fails ten times is turned off until the game restarts. If the game doesn't start any more, `.\starry.ps1 safe` starts it once without mods.
+A mod that fails ten times is turned off until the game restarts. If the game doesn't start any more, the command `safe` starts it once without mods.
 
 Libraries from NuGet are sent along by `deploy`. Players have to get them into `UserLibs` themselves, so it's better to do without.

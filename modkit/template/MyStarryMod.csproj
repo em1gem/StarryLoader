@@ -2,14 +2,14 @@
 
   <PropertyGroup>
     <TargetFramework>net6.0</TargetFramework>
-    <StarryMod>$([System.Environment]::GetFolderPath(SpecialFolder.UserProfile))\.starryloader\StarryMod.props</StarryMod>
+    <StarryMod>$([System.Environment]::GetFolderPath(SpecialFolder.UserProfile))/.starryloader/StarryMod.props</StarryMod>
   </PropertyGroup>
 
-  <!-- References StarryLoader and the game. starry.ps1 setup makes this file on every PC that builds the mod. -->
+  <!-- References StarryLoader and the game. The mod kit's setup makes this file on every computer that builds the mod. -->
   <Import Project="$(StarryMod)" Condition="Exists('$(StarryMod)')" />
 
   <Target Name="CheckSetup" BeforeTargets="ResolveAssemblyReferences" Condition="!Exists('$(StarryMod)')">
-    <Error Text="Run 'starry.ps1 setup' from the StarryLoader mod kit first." />
+    <Error Text="Run setup from the StarryLoader mod kit first." />
   </Target>
 
 </Project>
