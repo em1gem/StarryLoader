@@ -12,6 +12,14 @@ public static class EntryPoint
         try
         {
             AndroidLog.Info($"[managed] {RuntimeInformation.FrameworkDescription} on {RuntimeInformation.RuntimeIdentifier}");
+            var dataDirectory = (string)AppContext.GetData("StarryLoader.DataDirectory")!;
+            var gameAssemblies = Path.Combine(dataDirectory, "interop");
+            if (!Directory.Exists(gameAssemblies))
+            {
+                AndroidLog.Error($"[managed] no game assemblies in {gameAssemblies}, starting without mods");
+                return 0;
+            }
+            Interop.Start(gameAssemblies);
             return 0;
         }
         catch (Exception e)

@@ -36,7 +36,7 @@ std::string list_assemblies(const std::string &directory) {
 
 }  // namespace
 
-void start_dotnet(const std::string &managed_dir, const std::string &native_dir) {
+void start_dotnet(const Directories &directories) {
     // The debugger and profiler channels need a temporary folder that Android apps do not have.
     setenv("DOTNET_EnableDiagnostics", "0", 1);
 
@@ -54,7 +54,7 @@ void start_dotnet(const std::string &managed_dir, const std::string &native_dir)
     }
     set_error_writer([](const char *message) { LOG(ERROR, "[dotnet] %s", message); });
 
-    const std::string assemblies = list_assemblies(managed_dir);
+    const std::string assemblies = list_assemblies(directories.managed);
     const char *keys[] = {
         "TRUSTED_PLATFORM_ASSEMBLIES",
         "NATIVE_DLL_SEARCH_DIRECTORIES",
@@ -62,9 +62,11 @@ void start_dotnet(const std::string &managed_dir, const std::string &native_dir)
         "RUNTIME_IDENTIFIER",
         // Text formatting then does not depend on the phone's language or its ICU version.
         "System.Globalization.Invariant",
+        "StarryLoader.DataDirectory",
     };
-    const std::string base_dir = managed_dir + "/";
-    const char *values[] = {assemblies.c_str(), native_dir.c_str(), base_dir.c_str(), "android-arm64", "true"};
+    const std::string base_dir = directories.managed + "/";
+    const char *values[] = {assemblies.c_str(), directories.native.c_str(), base_dir.c_str(), "android-arm64", "true",
+                            directories.data.c_str()};
     static_assert(sizeof(keys) == sizeof(values));
 
     LOG(INFO, "[dotnet] starting");

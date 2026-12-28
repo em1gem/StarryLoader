@@ -6,6 +6,7 @@ import android.content.Context;
 import android.database.Cursor;
 import android.net.Uri;
 import android.util.Log;
+import java.io.File;
 import java.io.IOException;
 
 /** Android creates providers before any activity, so this runs before Unity loads the game. */
@@ -38,13 +39,14 @@ public final class BootstrapProvider extends ContentProvider {
         } catch (IOException e) {
             Log.e(TAG, "[bootstrap] .NET files could not be unpacked, starting without mods", e);
         }
-        setDirectories(managedDir, context.getApplicationInfo().nativeLibraryDir);
+        File dataDir = new File(context.getExternalFilesDir(null), "StarryLoader");
+        setDirectories(managedDir, context.getApplicationInfo().nativeLibraryDir, dataDir.getPath());
     }
 
     private static native void hookEngine();
 
     /** Must be called exactly once. A null managed directory means that .NET cannot start. */
-    private static native void setDirectories(String managedDir, String nativeDir);
+    private static native void setDirectories(String managedDir, String nativeDir, String dataDir);
 
     @Override
     public Cursor query(Uri uri, String[] projection, String selection, String[] args, String sortOrder) {

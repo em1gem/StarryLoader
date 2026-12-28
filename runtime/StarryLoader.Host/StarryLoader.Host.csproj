@@ -10,11 +10,22 @@
     <Deterministic>true</Deterministic>
     <PathMap>$(MSBuildProjectDirectory)=/StarryLoader.Host</PathMap>
     <GenerateDependencyFile>false</GenerateDependencyFile>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
     <RuntimePackVersion>10.0.16</RuntimePackVersion>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageDownload Include="Microsoft.NETCore.App.Runtime.android-arm64" Version="[$(RuntimePackVersion)]" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- MonoMod before version 25 crashes .NET 10. -->
+    <PackageReference Include="HarmonyX" Version="2.16.1" />
+    <PackageReference Include="MonoMod.RuntimeDetour" Version="25.3.6" />
+    <ProjectReference Include="../../third_party/Il2CppInterop/Il2CppInterop.HarmonySupport/Il2CppInterop.HarmonySupport.csproj"
+                      AdditionalProperties="GeneratePackageOnBuild=false;DebugType=none" />
+    <ProjectReference Include="../../third_party/Il2CppInterop/Il2CppInterop.Runtime/Il2CppInterop.Runtime.csproj"
+                      AdditionalProperties="GeneratePackageOnBuild=false;DebugType=none" />
   </ItemGroup>
 
   <!-- Collects what the patcher puts into copies: one zip of assemblies, and the runtime's native files. -->
@@ -25,12 +36,16 @@
       <BundleDir>$(MSBuildProjectDirectory)/bin/bundle/</BundleDir>
     </PropertyGroup>
     <ItemGroup>
-      <ManagedFile Include="$(RuntimePack)lib/net10.0/*.dll;$(TargetPath)" />
+      <FrameworkFile Include="$(RuntimePack)lib/net10.0/*.dll" />
+      <!-- Il2CppInterop only uses TerraFX on Windows. -->
+      <LoaderFile Include="$(OutputPath)*.dll" Exclude="$(OutputPath)TerraFX.*.dll" />
       <!-- libmscordaccore and libmscordbi only serve debuggers. -->
       <NativeFile Include="$(RuntimePack)native/*.so;$(RuntimePack)native/*.dex" Exclude="$(RuntimePack)native/libmscor*.so" />
     </ItemGroup>
     <RemoveDir Directories="$(ManagedDir);$(BundleDir)" />
-    <Copy SourceFiles="@(ManagedFile)" DestinationFolder="$(ManagedDir)" />
+    <!-- Some packages bring old copies of framework assemblies. The framework's own come last and win. -->
+    <Copy SourceFiles="@(LoaderFile)" DestinationFolder="$(ManagedDir)" />
+    <Copy SourceFiles="@(FrameworkFile)" DestinationFolder="$(ManagedDir)" />
     <Copy SourceFiles="@(NativeFile)" DestinationFolder="$(BundleDir)" />
     <ZipDirectory SourceDirectory="$(ManagedDir)" DestinationFile="$(BundleDir)managed.zip" />
   </Target>

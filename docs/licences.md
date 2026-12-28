@@ -12,6 +12,14 @@ It is unofficial. Fractal Space belongs to Haze Games, and nothing from the game
 | [TinySTL](https://github.com/mendsley/tinystl), bundled with Dobby | same | BSD-2-Clause, © 2012-2018 Matthew Endsley |
 | LLVM libc++ and libunwind, from the Android NDK | r27c | Apache-2.0 with LLVM exceptions |
 | [.NET runtime](https://github.com/dotnet/runtime) (CoreCLR and class libraries), from `Microsoft.NETCore.App.Runtime.android-arm64` | 10.0.16 | MIT, with its own THIRD-PARTY-NOTICES.TXT |
+| [Il2CppInterop](https://github.com/LemonLoader/Il2CppInterop), LemonLoader's fork | commit 6d50211 | LGPL-3.0 |
+| [HarmonyX](https://github.com/BepInEx/HarmonyX) | 2.16.1 | MIT |
+| [MonoMod](https://github.com/MonoMod/MonoMod) (RuntimeDetour, Core, Utils, Backports, ILHelpers, Iced) | RuntimeDetour 25.3.6 | MIT |
+| [Mono.Cecil](https://github.com/jbevain/cecil) | 0.11.6 | MIT |
+| [Iced](https://github.com/icedland/iced) | 1.17.0 | MIT |
+| [Disarm](https://github.com/SamboyCoding/Disarm) | 2022.1.0-master.117 | MIT |
+| [AssetRipper.Primitives](https://github.com/AssetRipper/AssetRipper.Primitives) | 3.2.0 | MIT |
+| Microsoft.Extensions.Logging.Abstractions | 6.0.1 | MIT |
 | [ARSCLib](https://github.com/REAndroid/ARSCLib) | 1.4.0 | Apache-2.0 |
 | [apksig](https://android.googlesource.com/platform/tools/apksig) | 9.5.3 | Apache-2.0 |
 | [Bouncy Castle](https://www.bouncycastle.org) | 1.87 | Bouncy Castle Licence (MIT style) |
@@ -20,6 +28,10 @@ It is unofficial. Fractal Space belongs to Haze Games, and nothing from the game
 
 The installer has to show these licence texts, and the .NET third-party notices, before the first
 release. MIT, BSD-2-Clause and the Bouncy Castle Licence require their notices to travel with the app.
+
+Il2CppInterop is unmodified. It stays in its own DLLs, separate from StarryLoader's, and its source is
+the submodule in `third_party/Il2CppInterop`, so anyone can build and swap in their own version. The
+app has to include the LGPL-3.0 and GPL-3.0 texts.
 
 ## Only used to build and test
 
