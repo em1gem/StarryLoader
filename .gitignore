@@ -1,0 +1,25 @@
+# Game files and anything derived from them
+/private/
+*.apk
+*.apks
+*.xapk
+*.obb
+global-metadata.dat
+libil2cpp.so
+/interop/
+
+# Signing keys
+*.jks
+*.keystore
+*.p12
+*.pk8
+
+# Build output
+bin/
+obj/
+build/
+.gradle/
+.kotlin/
+.vs/
+*.user
+local.properties

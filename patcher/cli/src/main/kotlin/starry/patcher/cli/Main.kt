@@ -1,0 +1,41 @@
+package starry.patcher.cli
+
+import java.io.File
+import kotlin.system.exitProcess
+import starry.patcher.GamePatcher
+import starry.patcher.Identity
+import starry.patcher.PatchException
+import starry.patcher.SigningKey
+import starry.patcher.SupportedGame
+
+private const val USAGE = "Usage: patcher <folder with the game's APKs> <output folder> <key file>"
+
+// The key only signs development copies on this PC. File permissions protect it, not this password.
+private val KEY_PASSWORD = "starry".toCharArray()
+
+// Differs from the installer's copy because the two are signed with different keys.
+private val DEV_IDENTITY = Identity("${SupportedGame.PACKAGE_NAME}.starry.dev", "Fractal Space (Starry Dev)")
+
+fun main(args: Array<String>) {
+    if (args.size != 3) {
+        System.err.println(USAGE)
+        exitProcess(2)
+    }
+    val (input, output, keyFile) = args.map(::File)
+    try {
+        val apks = input.listFiles { file -> file.extension == "apk" }.orEmpty().sortedBy { it.name }
+        if (apks.none { it.name == "base.apk" }) throw PatchException("No base.apk found in $input.")
+        GamePatcher(DEV_IDENTITY, loadOrCreateKey(keyFile), ::println).patch(apks, output)
+        println("Done: ${DEV_IDENTITY.packageName} in $output")
+    } catch (e: PatchException) {
+        System.err.println(e.message)
+        exitProcess(1)
+    }
+}
+
+private fun loadOrCreateKey(file: File): SigningKey =
+    if (file.exists()) {
+        SigningKey.load(file, KEY_PASSWORD)
+    } else {
+        SigningKey.generate().also { it.save(file, KEY_PASSWORD) }
+    }
