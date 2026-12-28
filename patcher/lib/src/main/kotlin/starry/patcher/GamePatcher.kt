@@ -4,59 +4,47 @@ import com.reandroid.apk.ApkModule
 import com.reandroid.arsc.chunk.xml.AndroidManifestBlock
 import java.io.File
 
-data class Identity(val packageName: String, val label: String)
+class GamePatcher(private val edition: GameEdition, private val kind: CopyKind, private val key: SigningKey) {
 
-class GamePatcher(
-    private val identity: Identity,
-    private val key: SigningKey,
-    private val onStep: (String) -> Unit = {},
-) {
-
-    /** Writes a renamed, re-signed copy of every APK to [outputDir], keeping the file names. */
-    fun patch(apks: List<File>, outputDir: File): List<File> {
-        apks.forEach { apk ->
-            onStep("Checking ${apk.name}")
-            checkOriginal(apk)
+    /** Throws if [apk] is not an untouched part of a supported game version. */
+    fun check(apk: File) {
+        if (ApkSignatures.signerSha256(apk) != edition.signerSha256) {
+            throw PatchException("${apk.name} is not signed by the game's developer, so it will not be patched.")
         }
-        outputDir.mkdirs()
-        return apks.map { apk ->
-            onStep("Patching ${apk.name}")
-            val unsigned = File(outputDir, "${apk.name}.unsigned")
-            val signed = File(outputDir, apk.name)
-            try {
-                rewrite(apk, unsigned)
-                ApkSignatures.sign(unsigned, signed, key)
-            } finally {
-                unsigned.delete()
-            }
-            signed
+        val manifest = readManifest(apk)
+        if (manifest.packageName != edition.packageName) {
+            throw PatchException("${apk.name} belongs to ${manifest.packageName}, not to ${edition.displayName}.")
+        }
+        if (manifest.versionCode !in edition.versionCodes) {
+            throw PatchException("${edition.displayName} build ${manifest.versionCode} is not supported yet.")
         }
     }
 
-    private fun checkOriginal(apk: File) {
-        if (ApkSignatures.signerSha256(apk) != SupportedGame.SIGNER_SHA256) {
-            throw PatchException("${apk.name} is not signed by the game's developer, so it will not be patched.")
-        }
-        ApkModule.loadApkFile(apk).use { module ->
-            val manifest = module.androidManifest
-            if (manifest.packageName != SupportedGame.PACKAGE_NAME) {
-                throw PatchException("${apk.name} belongs to ${manifest.packageName}, not to Fractal Space.")
-            }
-            if (manifest.versionCode !in SupportedGame.VERSION_CODES) {
-                throw PatchException("Game build ${manifest.versionCode} is not supported yet.")
-            }
+    /** Writes a renamed copy of [apk], signed with this patcher's key, to [output]. */
+    fun patch(apk: File, output: File) {
+        output.absoluteFile.parentFile.mkdirs()
+        val unsigned = File(output.path + ".unsigned")
+        try {
+            rewrite(apk, unsigned)
+            ApkSignatures.sign(unsigned, output, key)
+        } finally {
+            unsigned.delete()
         }
     }
 
     private fun rewrite(input: File, output: File) {
+        val newPackage = kind.packageName(edition)
         ApkModule.loadApkFile(input).use { module ->
             val manifest = module.androidManifest
-            ManifestRenamer(SupportedGame.PACKAGE_NAME, identity.packageName).rename(manifest)
-            if (!manifest.isSplit) setLabel(manifest)
+            ManifestRenamer(edition.packageName, newPackage).rename(manifest)
+            if (!manifest.isSplit) {
+                setLabel(manifest)
+                IconMarker.mark(module)
+            }
             if (module.hasTableBlock()) {
                 // Libraries look resources up by the running package name, so the table has to match it.
-                module.tableBlock.getPackages(SupportedGame.PACKAGE_NAME).asSequence().toList()
-                    .forEach { it.name = identity.packageName }
+                module.tableBlock.getPackages(edition.packageName).asSequence().toList()
+                    .forEach { it.name = newPackage }
             }
             module.zipEntryMap.toArray()
                 .filter { it.name == SOURCE_STAMP || SIGNATURE_FILE.matches(it.name) }
@@ -66,14 +54,23 @@ class GamePatcher(
     }
 
     private fun setLabel(manifest: AndroidManifestBlock) {
-        manifest.setApplicationLabel(identity.label)
+        manifest.setApplicationLabel(kind.label(edition))
         // The launcher shows the activity's own label when it has one.
         manifest.mainActivity.removeAttributesWithId(LABEL_ATTRIBUTE)
     }
 
-    private companion object {
-        const val LABEL_ATTRIBUTE = 0x01010001
-        const val SOURCE_STAMP = "stamp-cert-sha256"
-        val SIGNATURE_FILE = Regex("META-INF/(MANIFEST\\.MF|[^/]+\\.(SF|RSA|DSA|EC))")
+    companion object {
+        private const val LABEL_ATTRIBUTE = 0x01010001
+        private const val SOURCE_STAMP = "stamp-cert-sha256"
+        private val SIGNATURE_FILE = Regex("META-INF/(MANIFEST\\.MF|[^/]+\\.(SF|RSA|DSA|EC))")
+
+        fun editionOf(baseApk: File): GameEdition {
+            val packageName = readManifest(baseApk).packageName
+            return GameEdition.ofPackage(packageName)
+                ?: throw PatchException("$packageName is not a supported game.")
+        }
+
+        private fun readManifest(apk: File): AndroidManifestBlock =
+            ApkModule.loadApkFile(apk).use { it.androidManifest }
     }
 }

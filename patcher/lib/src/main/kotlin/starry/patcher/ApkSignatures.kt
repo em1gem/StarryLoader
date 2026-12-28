@@ -2,8 +2,10 @@ package starry.patcher
 
 import com.android.apksig.ApkSigner
 import com.android.apksig.ApkVerifier
+import com.android.apksig.KeyConfig
 import java.io.File
 import java.security.MessageDigest
+import java.security.cert.X509Certificate
 
 object ApkSignatures {
 
@@ -15,11 +17,12 @@ object ApkSignatures {
         }
         val certificate = result.signerCertificates.singleOrNull()
             ?: throw PatchException("${apk.name} has ${result.signerCertificates.size} signers, expected one.")
-        return MessageDigest.getInstance("SHA-256").digest(certificate.encoded).toHex()
+        return certificate.sha256()
     }
 
     fun sign(input: File, output: File, key: SigningKey) {
-        val signer = ApkSigner.SignerConfig.Builder("starry", key.privateKey, listOf(key.certificate)).build()
+        val signer = ApkSigner.SignerConfig.Builder("starry", KeyConfig.Jca(key.privateKey), listOf(key.certificate))
+            .build()
         ApkSigner.Builder(listOf(signer))
             .setInputApk(input)
             .setOutputApk(output)
@@ -29,6 +32,9 @@ object ApkSignatures {
             .build()
             .sign()
     }
-
-    private fun ByteArray.toHex() = joinToString("") { "%02x".format(it) }
 }
+
+fun X509Certificate.sha256(): String = sha256Hex(encoded)
+
+fun sha256Hex(bytes: ByteArray): String =
+    MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
