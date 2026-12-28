@@ -39,7 +39,7 @@ class GamePatcher(private val edition: GameEdition, private val kind: CopyKind, 
             ManifestRenamer(edition.packageName, newPackage).rename(manifest)
             if (!manifest.isSplit) {
                 setLabel(manifest)
-                IconMarker.mark(module)
+                StarIcon.apply(module, edition)
             }
             if (module.hasTableBlock()) {
                 // Libraries look resources up by the running package name, so the table has to match it.
