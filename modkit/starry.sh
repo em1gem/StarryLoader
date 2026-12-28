@@ -109,6 +109,9 @@ setup_edition() {
 
 game_folder() { echo "/sdcard/Android/data/$1/files/StarryLoader"; }
 
+# On some phones a folder made from the PC belongs to adb, and the game can't look into it.
+open_game_folder() { phone "find /sdcard/Android/data/$1 -type d -user shell -exec chmod a+rwx {} +" >/dev/null; }
+
 copy_package() {
     local chosen copy version
     chosen=$(setup_edition) || exit 1
@@ -247,6 +250,7 @@ setup() {
         run 'Sending the assemblies' "$adb" push "$assemblies/." "$data/interop.new" >/dev/null || exit 1
         phone "rm -rf $data/interop && mv $data/interop.new $data/interop" >/dev/null || exit 1
     fi
+    open_game_folder "$copy" || exit 1
 
     # Projects import this file, so that they contain no paths from this computer.
     escaped=$(printf '%s' "$kit" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g; s/"/\&quot;/g')
@@ -326,6 +330,7 @@ deploy() {
         phone "mkdir -p $data/UserLibs" >/dev/null || exit 1
         run 'Sending a library' "$adb" push "$library" "$data/UserLibs/" >/dev/null || exit 1
     done
+    open_game_folder "$package" || exit 1
     restart_with_log "$package"
 }
 

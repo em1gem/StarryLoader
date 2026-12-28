@@ -87,6 +87,11 @@ function Get-SetupEdition {
 
 function Get-GameFolder([string] $package) { "/sdcard/Android/data/$package/files/StarryLoader" }
 
+# On some phones a folder made from the PC belongs to adb, and the game can't look into it.
+function Open-GameFolder([string] $package) {
+    Invoke-Phone "find /sdcard/Android/data/$package -type d -user shell -exec chmod a+rwx {} +" | Out-Null
+}
+
 function Get-CopyPackage {
     $copy = $Packages[(Get-SetupEdition)] + '.starry.dev'
     if (-not (Get-InstalledVersion $copy)) { Stop-With "The modded game is not on this phone. Run `".\starry.ps1 setup`" first." }
@@ -218,6 +223,7 @@ function Invoke-Setup {
         Invoke-Adb 'Sending the assemblies' @('push', "$assemblies\.", "$data/interop.new") | Out-Null
         Invoke-Phone "rm -rf $data/interop && mv $data/interop.new $data/interop" | Out-Null
     }
+    Open-GameFolder $copy
 
     # Projects import this file, so that they contain no paths from this PC.
     [IO.File]::WriteAllText($Props, @"
@@ -281,6 +287,7 @@ function Send-Mod {
         Invoke-Phone "mkdir -p $data/UserLibs" | Out-Null
         Invoke-Adb 'Sending libraries' (@('push') + $libraries.FullName + "$data/UserLibs/") | Out-Null
     }
+    Open-GameFolder $package
     Restart-WithLog $package
 }
 
