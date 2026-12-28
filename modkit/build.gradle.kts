@@ -3,7 +3,7 @@ plugins {
 }
 
 // Everything a modder needs in one folder: they need neither this source nor the Android tools.
-tasks.register<Sync>("modKit") {
+val modKit = tasks.register<Sync>("modKit") {
     dependsOn(":patcher:lib:buildHost", ":installer:buildGenerator")
     into(layout.buildDirectory.dir("StarryLoader-modkit"))
     from("starry.ps1", "starry.sh", "StarryMod.props", rootProject.file("LICENSE"), rootProject.file("docs/from-melonloader.md"),
@@ -20,6 +20,13 @@ tasks.register<Sync>("modKit") {
     }
     into("licences") { from(rootProject.file("installer/src/main/assets/licences")) }
     includeEmptyDirs = false
+}
+
+tasks.register<Zip>("modKitZip") {
+    from(modKit)
+    into("StarryLoader-modkit")
+    archiveFileName = "StarryLoader-modkit.zip"
+    destinationDirectory = layout.buildDirectory
 }
 
 evaluationDependsOn(":patcher:cli")

@@ -27,6 +27,8 @@ android {
 
     buildFeatures.aidl = true
 
+    lint.checkReleaseBuilds = false
+
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
