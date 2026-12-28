@@ -1,0 +1,96 @@
+package starry.bootstrap;
+
+import android.app.Activity;
+import android.app.Application;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.Log;
+import android.view.ViewGroup;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/**
+ * Puts the mod menu over the game. It is made of Android views, so touching it never reaches the game. The managed code
+ * decides what it shows.
+ */
+final class ModMenu implements Application.ActivityLifecycleCallbacks {
+
+    private static final String TAG = "StarryLoader";
+    private static final String GAME_ACTIVITY = "com.unity3d.player.UnityPlayerActivity";
+    private static final Handler MAIN_THREAD = new Handler(Looper.getMainLooper());
+
+    private static MenuView current;
+
+    private Activity owner;
+
+    static void install(Application application) {
+        connect();
+        application.registerActivityLifecycleCallbacks(new ModMenu());
+    }
+
+    private static native void connect();
+
+    /** Returns false while the managed code isn't running. */
+    private static native boolean send(String message);
+
+    static boolean send(JSONObject message) {
+        return send(message.toString());
+    }
+
+    /** Called by the managed code, on its own thread. */
+    static void show(String content) {
+        MAIN_THREAD.post(() -> {
+            if (current == null) {
+                return;
+            }
+            try {
+                current.show(new JSONObject(content));
+            } catch (JSONException e) {
+                Log.e(TAG, "[menu] unreadable content", e);
+            }
+        });
+    }
+
+    @Override
+    public void onActivityResumed(Activity activity) {
+        if (!activity.getClass().getName().equals(GAME_ACTIVITY)) {
+            return;
+        }
+        if (owner != activity) {
+            owner = activity;
+            current = new MenuView(activity);
+            activity.addContentView(current, new ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        }
+        current.setButtonHidden(MenuButtonSetting.isHidden(activity));
+    }
+
+    @Override
+    public void onActivityDestroyed(Activity activity) {
+        if (owner == activity) {
+            owner = null;
+            current = null;
+        }
+    }
+
+    @Override
+    public void onActivityCreated(Activity activity, Bundle state) {
+    }
+
+    @Override
+    public void onActivityStarted(Activity activity) {
+    }
+
+    @Override
+    public void onActivityPaused(Activity activity) {
+    }
+
+    @Override
+    public void onActivityStopped(Activity activity) {
+    }
+
+    @Override
+    public void onActivitySaveInstanceState(Activity activity, Bundle state) {
+    }
+}

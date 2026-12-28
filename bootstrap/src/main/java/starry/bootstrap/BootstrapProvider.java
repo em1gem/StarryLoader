@@ -1,5 +1,6 @@
 package starry.bootstrap;
 
+import android.app.Application;
 import android.content.ContentProvider;
 import android.content.ContentValues;
 import android.content.Context;
@@ -21,6 +22,7 @@ public final class BootstrapProvider extends ContentProvider {
             System.loadLibrary("System.Security.Cryptography.Native.Android");
             System.loadLibrary("starry");
             hookEngine();
+            ModMenu.install((Application) getContext().getApplicationContext());
         } catch (UnsatisfiedLinkError e) {
             Log.e(TAG, "[bootstrap] native library missing, starting without mods", e);
             return true;

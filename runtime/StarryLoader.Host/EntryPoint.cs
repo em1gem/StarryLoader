@@ -31,10 +31,20 @@ public static class EntryPoint
         Directory.CreateDirectory(StarryEnvironment.UserLibsDirectory);
         Directory.CreateDirectory(StarryEnvironment.UserDataDirectory);
 
+        var guard = new StartupGuard(Path.Combine(dataDirectory, "startup-crashes"));
+        Menu.Guard = guard;
+        MenuBridge.Connect();
+        if (guard.Mode == StartMode.Off)
+        {
+            LeaveGameAlone("The game kept crashing while it started, even without mods, so StarryLoader is off.");
+            return;
+        }
+
         var gameAssemblies = Path.Combine(dataDirectory, "interop");
         if (!Directory.Exists(gameAssemblies))
         {
-            StarryLogger.Write(LogLevel.Error, "StarryLoader", $"no game assemblies in {gameAssemblies}, starting without mods");
+            guard.Finish();
+            LeaveGameAlone($"There are no game assemblies in {gameAssemblies}, so mods can't run.");
             return;
         }
         Interop.Start(gameAssemblies);
@@ -45,7 +55,35 @@ public static class EntryPoint
         ModManager.Current = new ModManager();
         SafePatcher.ReportErrors();
         UnityEvents.Install();
-        ModManager.Current.LoadAll(StarryEnvironment.ModsDirectory);
+        ModManager.Current.LoadAll(StarryEnvironment.ModsDirectory, CanRunMods(guard.Mode));
+    }
+
+    private static bool CanRunMods(StartMode mode)
+    {
+        if (!Leaderboards.Block())
+        {
+            Warn("Mods are off, because StarryLoader could not block online scores in this version of the game.");
+            return false;
+        }
+        if (mode == StartMode.WithoutMods)
+        {
+            Warn("Mods are off, because the game crashed twice while it was starting.");
+            return false;
+        }
+        return true;
+    }
+
+    private static void LeaveGameAlone(string reason)
+    {
+        Warn(reason);
+        Menu.HasNoFrames = true;
+    }
+
+    private static void Warn(string message)
+    {
+        Menu.Notice = message;
+        Menu.ModsAreBlocked = true;
+        StarryLogger.Write(LogLevel.Error, "StarryLoader", message);
     }
 
     private static void OpenLog(string directory)
@@ -61,6 +99,7 @@ public static class EntryPoint
             };
             write(line);
             file.Write(level, line);
+            LogHistory.Add(level, line);
         };
         StarryLogger.Write(LogLevel.Info, "StarryLoader", $"version {StarryEnvironment.LoaderVersion}");
     }

@@ -9,11 +9,15 @@ namespace StarryLoader.Internal;
 /// <summary>Turns the engine's events into mod callbacks.</summary>
 internal static class UnityEvents
 {
+    // Long enough to reach the menu, where most mods do their first work.
+    private const int SafeAfterMilliseconds = 15_000;
+
     private static readonly Queue<(int Index, string Name)> LoadedScenes = new();
     private static readonly RegisterTypeOptions Quiet = new() { LogSuccess = false };
     private static LoaderComponent? _component;
     private static bool _lateInitialized;
     private static bool _paused;
+    private static long _startedAt;
 
     public static LoaderComponent Component =>
         _component ?? throw new InvalidOperationException("The engine isn't ready before OnInitializeMod.");
@@ -36,7 +40,12 @@ internal static class UnityEvents
 
     public static void Update()
     {
+        Menu.ProcessMessages();
         Mods.CleanUpDisabled();
+        if (Environment.TickCount64 - _startedAt > SafeAfterMilliseconds)
+        {
+            Menu.Guard?.Finish();
+        }
         if (!_lateInitialized)
         {
             _lateInitialized = true;
@@ -59,6 +68,8 @@ internal static class UnityEvents
     {
         if (paused)
         {
+            // From here on, Android or the player can end the game without anything being wrong.
+            Menu.Guard?.Finish();
             Mods.Run(nameof(StarryMod.OnPause), static mod => mod.OnPause());
             StarryPreferences.Save();
         }
@@ -91,6 +102,7 @@ internal static class UnityEvents
         var gameObject = new GameObject("StarryLoader");
         UnityEngine.Object.DontDestroyOnLoad(gameObject);
         _component = gameObject.AddComponent<LoaderComponent>();
+        _startedAt = Environment.TickCount64;
         StarryLogger.Write(LogLevel.Info, "StarryLoader", $"engine ready, game {StarryEnvironment.GameVersion}");
 
         foreach (var mod in Mods.Mods)

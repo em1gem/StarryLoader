@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Runtime.Loader;
 using HarmonyLib;
+using Mono.Cecil;
 
 namespace StarryLoader.Internal;
 
@@ -9,19 +10,32 @@ internal sealed class ModManager
 {
     private readonly List<LoadedMod> _mods = new();
     private readonly HashSet<LoadedMod> _cleanedUp = new();
+    private readonly List<InstalledMod> _installed = new();
+    private readonly DisabledMods _disabled = new();
 
     public static ModManager? Current { get; set; }
 
     public IReadOnlyList<LoadedMod> Mods => _mods;
 
+    /// <summary>Every mod in the folder, including those that are off or can't be loaded.</summary>
+    public IReadOnlyList<InstalledMod> Installed => _installed;
+
     /// <summary>Loads every mod in a folder and applies its patches. A mod that can't load doesn't stop the others.</summary>
-    public void LoadAll(string directory)
+    /// <param name="directory">The Mods folder.</param>
+    /// <param name="withMods">False to only list the mods, without running any of their code.</param>
+    public void LoadAll(string directory, bool withMods = true)
     {
         foreach (var path in Directory.GetFiles(directory, "*.dll").OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase))
         {
             try
             {
-                Load(AssemblyLoadContext.Default.LoadFromAssemblyName(AssemblyName.GetAssemblyName(path)));
+                var name = AssemblyName.GetAssemblyName(path);
+                if (_disabled.Contains(name.Name!) || !withMods)
+                {
+                    _installed.Add(ReadInfo(path, name.Name!));
+                    continue;
+                }
+                Load(AssemblyLoadContext.Default.LoadFromAssemblyName(name));
             }
             catch (BadImageFormatException)
             {
@@ -29,7 +43,12 @@ internal sealed class ModManager
             }
             catch (Exception e)
             {
-                Log(LogLevel.Error, $"{Path.GetFileName(path)} can't be loaded: {Explain(e)}");
+                var file = Path.GetFileName(path);
+                Log(LogLevel.Error, $"{file} can't be loaded: {Explain(e)}");
+                _installed.Add(new InstalledMod(Path.GetFileNameWithoutExtension(path), file)
+                {
+                    Problem = $"Can't be loaded: {(IsExplained(e) ? e.Message : "the log has the details.")}",
+                });
             }
         }
         Log(LogLevel.Info, _mods.Count == 1 ? "1 mod loaded" : $"{_mods.Count} mods loaded");
@@ -53,8 +72,25 @@ internal sealed class ModManager
         }
         var mod = new LoadedMod((StarryMod)Activator.CreateInstance(info.ModType)!, info, assembly);
         _mods.Add(mod);
+        _installed.Add(new InstalledMod(assembly.GetName().Name!, info.Name, info.Version, info.Author) { Loaded = mod });
         Log(LogLevel.Info, $"loaded {info.Name} {info.Version} by {info.Author}");
         ApplyPatches(mod);
+    }
+
+    /// <summary>Remembers the player's choice. Mods stop right away, but only start with the game.</summary>
+    public void SetEnabled(string id, bool enabled)
+    {
+        if (_installed.Find(mod => mod.Id == id) is not { } mod || mod.Enabled == enabled)
+        {
+            return;
+        }
+        mod.Enabled = enabled;
+        _disabled.Set(id, !enabled);
+        if (!enabled)
+        {
+            mod.Loaded?.Stop();
+        }
+        Log(LogLevel.Info, $"{mod.Name} was turned {(enabled ? "on" : "off")}");
     }
 
     public LoadedMod? FindMod(Assembly assembly) => _mods.Find(mod => mod.Assembly == assembly);
@@ -140,7 +176,18 @@ internal sealed class ModManager
         }
     }
 
-    private static string Explain(Exception e) => e is ModException or NotSupportedException or ArgumentException ? e.Message : e.ToString();
+    /// <summary>Reads a mod's name from its file, because loading it would let it run code.</summary>
+    private InstalledMod ReadInfo(string path, string id)
+    {
+        using var assembly = AssemblyDefinition.ReadAssembly(path);
+        var info = assembly.CustomAttributes.FirstOrDefault(a => a.AttributeType.FullName == typeof(StarryInfoAttribute).FullName);
+        string Argument(int index) => info?.ConstructorArguments[index].Value as string ?? "";
+        return new InstalledMod(id, info == null ? id : Argument(1), Argument(2), Argument(3)) { Enabled = !_disabled.Contains(id) };
+    }
+
+    private static string Explain(Exception e) => IsExplained(e) ? e.Message : e.ToString();
+
+    private static bool IsExplained(Exception e) => e is ModException or NotSupportedException or ArgumentException;
 
     private static void Log(LogLevel level, string message) => StarryLogger.Write(level, "StarryLoader", message);
 }

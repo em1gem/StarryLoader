@@ -12,7 +12,7 @@ add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../../../../third_party/dobby dobby
 target_compile_options(dobby_static PRIVATE
         "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-include dobby/common.h>")
 
-add_library(starry SHARED bootstrap.cpp dotnet.cpp hooks.cpp)
+add_library(starry SHARED bootstrap.cpp dotnet.cpp hooks.cpp menu.cpp)
 target_compile_options(starry PRIVATE -Wall -Wextra -fvisibility=hidden)
 target_link_libraries(starry PRIVATE dobby_static log)
 target_link_options(starry PRIVATE -Wl,--exclude-libs,ALL)

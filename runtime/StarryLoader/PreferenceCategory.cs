@@ -16,6 +16,9 @@ public sealed class PreferenceCategory
 
     public string Identifier { get; }
 
+    /// <summary>The mod that was running when this was created, if any.</summary>
+    internal LoadedMod? Owner { get; } = LoadedMod.Current;
+
     public string DisplayName { get; }
 
     public IReadOnlyCollection<Entry> Entries => _entries.Values;
@@ -48,6 +51,8 @@ public sealed class PreferenceCategory
         _entries.Add(identifier, entry);
         return entry;
     }
+
+    internal Entry? Find(string identifier) => _entries.GetValueOrDefault(identifier);
 
     public Entry<T>? GetEntry<T>(string identifier) => _entries.GetValueOrDefault(identifier) as Entry<T>;
 }
