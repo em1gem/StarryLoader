@@ -3,13 +3,22 @@ namespace UnityEngine
     public class Object : Il2CppSystem.Object
     {
         public Object(IntPtr pointer) : base(pointer) => throw null!;
+        public string name { get => throw null!; set => throw null!; }
+        public HideFlags hideFlags { set => throw null!; }
         public static void DontDestroyOnLoad(Object target) => throw null!;
+        public static bool operator ==(Object? x, Object? y) => throw null!;
+        public static bool operator !=(Object? x, Object? y) => throw null!;
+        public override bool Equals(object? other) => throw null!;
+        public override int GetHashCode() => throw null!;
     }
 
     public class GameObject : Object
     {
         public GameObject(IntPtr pointer) : base(pointer) => throw null!;
         public GameObject(string name) : base(IntPtr.Zero) => throw null!;
+        public int layer { set => throw null!; }
+        public Transform transform => throw null!;
+        public void SetActive(bool value) => throw null!;
         public T AddComponent<T>() where T : Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase => throw null!;
     }
 
@@ -45,6 +54,170 @@ namespace UnityEngine
         public Application(IntPtr pointer) : base(pointer) => throw null!;
         public static string version => throw null!;
         public static string unityVersion => throw null!;
+    }
+
+    public class Transform : Component
+    {
+        public Transform(IntPtr pointer) : base(pointer) => throw null!;
+        public Vector3 localPosition { set => throw null!; }
+        public Quaternion localRotation { set => throw null!; }
+        public Vector3 localScale { set => throw null!; }
+        public void SetParent(Transform parent, bool worldPositionStays) => throw null!;
+    }
+
+    public class Renderer : Component
+    {
+        public Renderer(IntPtr pointer) : base(pointer) => throw null!;
+        public bool enabled { set => throw null!; }
+        public bool receiveShadows { set => throw null!; }
+        public Rendering.ShadowCastingMode shadowCastingMode { set => throw null!; }
+        public Bounds localBounds { set => throw null!; }
+        public Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<Material> sharedMaterials { set => throw null!; }
+    }
+
+    public class MeshRenderer : Renderer
+    {
+        public MeshRenderer(IntPtr pointer) : base(pointer) => throw null!;
+    }
+
+    public class SkinnedMeshRenderer : Renderer
+    {
+        public SkinnedMeshRenderer(IntPtr pointer) : base(pointer) => throw null!;
+        public Mesh sharedMesh { set => throw null!; }
+        public Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<Transform> bones { set => throw null!; }
+    }
+
+    public class MeshFilter : Component
+    {
+        public MeshFilter(IntPtr pointer) : base(pointer) => throw null!;
+        public Mesh sharedMesh { set => throw null!; }
+    }
+
+    public class Mesh : Object
+    {
+        public Mesh(IntPtr pointer) : base(pointer) => throw null!;
+        public Mesh() : base(IntPtr.Zero) => throw null!;
+        public Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<Vector3> vertices { set => throw null!; }
+        public Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<Vector3> normals { set => throw null!; }
+        public Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<Vector4> tangents { set => throw null!; }
+        public Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<Color> colors { set => throw null!; }
+        public Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<Vector2> uv { set => throw null!; }
+        public Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<Vector2> uv2 { set => throw null!; }
+        public Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<Vector2> uv3 { set => throw null!; }
+        public Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<Vector2> uv4 { set => throw null!; }
+        public Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<BoneWeight> boneWeights { set => throw null!; }
+        public Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<Matrix4x4> bindposes { set => throw null!; }
+        public int subMeshCount { set => throw null!; }
+        public Rendering.IndexFormat indexFormat { set => throw null!; }
+        public void SetIndices(Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<int> indices, MeshTopology topology, int submesh) => throw null!;
+        public void RecalculateBounds() => throw null!;
+    }
+
+    public class Texture : Object
+    {
+        public Texture(IntPtr pointer) : base(pointer) => throw null!;
+        public FilterMode filterMode { set => throw null!; }
+        public TextureWrapMode wrapMode { set => throw null!; }
+    }
+
+    public class Texture2D : Texture
+    {
+        public Texture2D(IntPtr pointer) : base(pointer) => throw null!;
+        public Texture2D(int width, int height, TextureFormat textureFormat, int mipCount, bool linear) : base(IntPtr.Zero) => throw null!;
+        public void LoadRawTextureData(Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<byte> data) => throw null!;
+        public void Apply(bool updateMipmaps, bool makeNoLongerReadable) => throw null!;
+    }
+
+    public class Shader : Object
+    {
+        public Shader(IntPtr pointer) : base(pointer) => throw null!;
+        public bool isSupported => throw null!;
+        public static Shader Find(string name) => throw null!;
+    }
+
+    public class Material : Object
+    {
+        public Material(IntPtr pointer) : base(pointer) => throw null!;
+        public Material(Shader shader) : base(IntPtr.Zero) => throw null!;
+        public int renderQueue { set => throw null!; }
+        public Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStringArray shaderKeywords { set => throw null!; }
+        public bool HasProperty(string name) => throw null!;
+        public void SetFloat(string name, float value) => throw null!;
+        public void SetColor(string name, Color value) => throw null!;
+        public void SetTexture(string name, Texture value) => throw null!;
+        public void SetTextureScale(string name, Vector2 value) => throw null!;
+        public void SetTextureOffset(string name, Vector2 value) => throw null!;
+        public void SetOverrideTag(string tag, string val) => throw null!;
+    }
+
+    public struct Vector2
+    {
+        public Vector2(float x, float y) => throw null!;
+    }
+
+    public struct Vector3
+    {
+        public Vector3(float x, float y, float z) => throw null!;
+    }
+
+    public struct Vector4
+    {
+    }
+
+    public struct Quaternion
+    {
+        public Quaternion(float x, float y, float z, float w) => throw null!;
+    }
+
+    public struct Color
+    {
+        public Color(float r, float g, float b, float a) => throw null!;
+    }
+
+    public struct Matrix4x4
+    {
+    }
+
+    public struct BoneWeight
+    {
+    }
+
+    public struct Bounds
+    {
+        public Bounds(Vector3 center, Vector3 size) => throw null!;
+    }
+
+    public enum HideFlags
+    {
+        DontUnloadUnusedAsset = 32,
+    }
+
+    public enum MeshTopology
+    {
+    }
+
+    public enum TextureFormat
+    {
+    }
+
+    public enum FilterMode
+    {
+    }
+
+    public enum TextureWrapMode
+    {
+    }
+}
+
+namespace UnityEngine.Rendering
+{
+    public enum IndexFormat
+    {
+        UInt32 = 1,
+    }
+
+    public enum ShadowCastingMode
+    {
     }
 }
 

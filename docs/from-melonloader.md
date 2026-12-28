@@ -39,6 +39,7 @@ After a game update, run `setup` again and rebuild your mods.
 | `MelonCoroutines` | `StarryCoroutines` |
 | `MelonPreferences`, `MelonPreferences_Entry<T>` | `StarryPreferences`, `Entry<T>` |
 | `MelonEnvironment` | `StarryEnvironment` |
+| `Il2CppAssetBundleManager` | `StarryBundle` (see below) |
 | `[RegisterTypeInIl2Cpp]` | same, with `using StarryLoader;` |
 | `using Il2Cpp;`, `using Il2CppTMPro;` | no prefix: remove the first, `using TMPro;` for the second |
 | `Il2CppSystem` | same |
@@ -53,8 +54,38 @@ After a game update, run `setup` again and rebuild your mods.
 - **Unity functions that the game doesn't use may be missing.** They are stripped from the build.
 - **Keep the project on `net6.0`.** With a newer target, `new WaitForSeconds(1)` picks the wrong constructor and crashes the game.
 - **The mobile game isn't the PC game.** Classes and scenes can differ, see [Finding classes](finding-classes.md). The Free and HD editions differ too: build for the other one with `-Edition Free` or `-Edition HD`.
-- **Not there yet:** load order, dependencies between mods and a helper for native hooks. AssetBundles are untested.
+- **Not there yet:** load order, dependencies between mods and a helper for native hooks.
 
 A mod that fails ten times is turned off until the game restarts. If the game doesn't start any more, the command `safe` starts it once without mods.
 
 Libraries from NuGet are sent along by `deploy`. Players have to get them into `UserLibs` themselves, so it's better to do without.
+
+## AssetBundles (from 0.2.0)
+
+The mobile game can't open AssetBundles any more, so StarryLoader reads them itself. Add the file to the project as an embedded resource, then:
+
+```csharp
+private Task<StarryBundle> _bundle;
+
+public override void OnInitializeMod() =>
+    _bundle = Task.Run(() => StarryBundle.LoadResource("portal gun"));
+
+public override void OnSceneWasLoaded(int buildIndex, string sceneName)
+{
+    var gun = Object.Instantiate(_bundle.Result.Load<GameObject>("PortalGun"));
+}
+```
+
+`Task.Run` reads the file while the game starts, instead of making the player wait. `StarryBundle.Load` takes a `byte[]`. `Load<T>` belongs on the main thread, after the first scene has loaded.
+
+| In the bundle | |
+|---|---|
+| Prefabs | With their objects, positions, names and layers |
+| Models | With bones, but without blend shapes. Turn Mesh Compression off |
+| Textures | Android formats as they are. The PC formats DXT1 and DXT5 are converted, to at most 1024 pixels. Other PC formats don't work |
+| Materials | With the game's own shader of the same name, or `Standard` if it has none |
+| Sounds, particles, animations, scripts, colliders | Left out, with a warning in the log |
+
+Bundles made for the PC work, but build them for Android if you can: that takes less memory and keeps textures sharp. Unity 2020 or newer is needed.
+
+In levels, `Camera.main` only draws layers 8 and 15. Put what the player holds on layer 15.

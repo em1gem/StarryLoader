@@ -32,6 +32,8 @@ public static class StarryLogger
         }
     }
 
+    internal static Instance For(Assembly assembly) => new(NameOf(assembly));
+
     // The runtime can merge a patch into the function that Harmony generates, which belongs to no mod.
     private static string NameOf(Assembly assembly) =>
         assembly.GetCustomAttribute<StarryInfoAttribute>()?.Name ?? "a patch";
