@@ -1,7 +1,11 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using Mono.Cecil.Cil;
+using MonoMod.Core;
 using MonoMod.Core.Platforms;
 using MonoMod.Core.Utils;
+using DetourConfig = MonoMod.RuntimeDetour.DetourConfig;
+using DetourContext = MonoMod.RuntimeDetour.DetourContext;
 using MonoMod.Utils;
 
 namespace StarryLoader.Host;
@@ -16,6 +20,22 @@ internal sealed class AndroidPlatform : ISystem, IArchitecture, IRuntime
     {
         var platform = new AndroidPlatform();
         PlatformTriple.SetPlatformTriple(new PlatformTriple(platform, platform, platform));
+        DetourContext.SetGlobalContext(new NoDetours());
+    }
+
+    /// <summary>
+    /// Refuses a mod's own MonoMod hooks before they exist. If one fails later, .NET tries to undo it when it cleans up,
+    /// that fails too, and the game closes.
+    /// </summary>
+    private sealed class NoDetours : DetourContext
+    {
+        protected override bool TryGetConfig(out DetourConfig? config)
+        {
+            config = null;
+            return false;
+        }
+
+        protected override bool TryGetFactory([MaybeNullWhen(false)] out IDetourFactory detourFactory) => throw Unsupported;
     }
 
     private static NotSupportedException Unsupported =>
