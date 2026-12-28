@@ -18,7 +18,7 @@ SCALE = 4
 
 STAR_CYAN = [(0.0, (226, 255, 255)), (0.3, (200, 250, 250)), (0.62, (84, 230, 228)), (0.9, (0, 214, 218))]
 HD_BLUE = [(0.0, (140, 240, 250)), (0.5, (40, 208, 246)), (1.0, (8, 196, 255))]
-STAR_GOLD = [(0.0, (255, 250, 226)), (0.3, (255, 236, 176)), (0.62, (255, 190, 84)), (0.9, (250, 146, 36))]
+STAR_VIOLET = [(0.0, (250, 246, 255)), (0.3, (226, 212, 255)), (0.62, (172, 140, 255)), (0.9, (128, 88, 250))]
 
 
 def canvas():
@@ -139,8 +139,8 @@ def app_background():
     y, x = np.mgrid[0:size, 0:size] / SCALE
     glow = np.exp(-((y - 262) / 46) ** 2) * (0.55 + 0.45 * np.exp(-((x - 120) / 150) ** 2))
     halo = np.exp(-(((x - 216) ** 2 + (y - 226) ** 2) / 150 ** 2))
-    base = np.array([22, 6, 10])
-    pixels = base + glow[..., None] * np.array([118, 34, 16]) + halo[..., None] * np.array([44, 8, 10])
+    base = np.array([10, 9, 32])
+    pixels = base + glow[..., None] * np.array([62, 40, 128]) + halo[..., None] * np.array([18, 14, 52])
     image = Image.fromarray(np.clip(pixels, 0, 255).astype("uint8"), "RGB").convert("RGBA")
 
     random = np.random.default_rng(7)
@@ -148,7 +148,7 @@ def app_background():
         dot = 0.5 + brightness ** 4 * 1.3
         ImageDraw.Draw(image).ellipse(
             [(sx - dot) * SCALE, (sy - dot) * SCALE, (sx + dot) * SCALE, (sy + dot) * SCALE],
-            fill=tuple(int(c * brightness) for c in (255, 214, 170)) + (255,),
+            fill=tuple(int(c * brightness) for c in (206, 214, 255)) + (255,),
         )
     return image
 
@@ -156,7 +156,7 @@ def app_background():
 def app_foreground():
     image = new_layer()
     star = star_mask(216, 226, 118, 20, 8.5)
-    paint_star(image, star, STAR_GOLD, (232, 96, 24), (60, 12, 4), (255, 248, 222))
+    paint_star(image, star, STAR_VIOLET, (118, 72, 240), (20, 8, 60), (244, 238, 255))
     return image
 
 

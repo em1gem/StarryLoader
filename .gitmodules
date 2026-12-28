@@ -1,3 +1,6 @@
 [submodule "third_party/dobby"]
 	path = third_party/dobby
 	url = https://github.com/jmpews/Dobby.git
+[submodule "third_party/Il2CppInterop"]
+	path = third_party/Il2CppInterop
+	url = https://github.com/LemonLoader/Il2CppInterop.git

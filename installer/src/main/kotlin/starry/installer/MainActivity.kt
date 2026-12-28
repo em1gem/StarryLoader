@@ -143,7 +143,7 @@ class MainActivity : Activity() {
 
     private fun emphasize(button: Button, filled: Boolean) {
         button.setBackgroundResource(if (filled) R.drawable.button_filled else R.drawable.button_outlined)
-        button.setTextColor(getColor(if (filled) R.color.on_gold else R.color.text))
+        button.setTextColor(getColor(if (filled) R.color.on_accent else R.color.text))
     }
 
     private fun showSecondary(text: Int, action: () -> Unit) {

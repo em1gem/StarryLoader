@@ -4,7 +4,7 @@
         <item name="android:windowBackground">@color/background</item>
         <item name="android:statusBarColor">@color/background</item>
         <item name="android:navigationBarColor">@color/background</item>
-        <item name="android:colorAccent">@color/gold</item>
+        <item name="android:colorAccent">@color/accent</item>
         <item name="android:textColorPrimary">@color/text</item>
         <item name="android:textColorSecondary">@color/text_muted</item>
     </style>
@@ -23,7 +23,7 @@
 
     <style name="Button.Filled">
         <item name="android:background">@drawable/button_filled</item>
-        <item name="android:textColor">@color/on_gold</item>
+        <item name="android:textColor">@color/on_accent</item>
         <item name="android:fontFamily">sans-serif-medium</item>
     </style>
 
