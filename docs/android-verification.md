@@ -5,7 +5,7 @@ Rules checked on 2026-12-28. They are still changing, so check the official page
 ## Where it applies
 
 - Since 30 September 2026: installs from participating stores in Brazil, Indonesia, Singapore and Thailand.
-- From January 2027: a global rollout starts with seven stores (Google Play, Galaxy Store, Honor, Oppo, Xiaomi, Transsion, Vivo).
+- In 2027: a global rollout starts with seven stores (Google Play, Galaxy Store, Honor, Oppo, Xiaomi, Transsion, Vivo).
 - Later in 2027: gradually all countries and all install sources. Google tells other stores to be ready by 1 March 2027. No exact date is given for apps installed from a file.
 - Until then, Google says the rules do not apply to sideloaded apps.
 - Certified devices with Android 8 or newer are covered.
@@ -16,7 +16,7 @@ Rules checked on 2026-12-28. They are still changing, so check the official page
 
 1. Turn on Developer options.
 2. In Settings > System > Developer options, turn on "Allow apps from unverified developers". Menu names can differ by phone brand.
-3. Follow the checks, which include restarting the phone.
+3. Follow the checks, which include a question about whether someone is telling you to do this, and restarting the phone.
 4. Wait 24 hours, then confirm with a fingerprint, face or PIN.
 5. Allow it for seven days or indefinitely.
 6. When installing, tap "Install anyway".
@@ -30,6 +30,7 @@ If the advanced flow is turned off again, updates to unregistered apps fail unle
 - An app is registered by package name and the SHA-256 of its signing certificate. Google asks for an APK signed with that key as proof.
 - Full account: identity check and a one-time $25 fee.
 - Limited distribution account: free, no government ID, at most 50 devices. That is too few for a public release. It can be upgraded to a full account later.
+- Google's pages don't say how apps are treated that another app makes and installs on the phone, as StarryLoader does.
 - A lost signing key means the package can no longer be registered with it.
 
 ## Detecting a block

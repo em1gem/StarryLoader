@@ -6,7 +6,7 @@ StarryLoader mods are C# class libraries with Harmony patches, like MelonLoader 
 
 You need Java 17 or later, the .NET SDK 9 or later (Visual Studio 2022 has it) and `adb`. To get `adb`, use `winget install Google.PlatformTools` on Windows, `brew install --cask android-platform-tools` on macOS, or the package `adb` or `android-tools` on Linux. The game must be on your phone, with USB debugging on.
 
-Unpack the mod kit somewhere it can stay, open a terminal in it and run this in PowerShell on Windows:
+Unpack `StarryLoader-modkit.zip` from the [Releases page](https://github.com/em1gem/StarryLoader/releases) somewhere it can stay, open a terminal in it and run this in PowerShell on Windows:
 
 ```powershell
 .\starry.ps1 setup
