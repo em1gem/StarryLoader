@@ -60,6 +60,14 @@ internal sealed class SafePatcher : MethodPatcher
     public override MethodBase DetourTo(MethodBase replacement)
     {
         var patches = Original.GetPatchInfo();
+        if (patches.transpilers.Length + patches.ilmanipulators.Length > 0)
+        {
+            // Forgets them, so that they don't stop the next mod that patches this function.
+            patches.transpilers = [];
+            patches.ilmanipulators = [];
+            throw new NotSupportedException(
+                "Transpilers and IL manipulators can't change the game, because its code isn't .NET code. Use a prefix or postfix.");
+        }
         patches.prefixes = Array.ConvertAll(patches.prefixes, Wrap);
         patches.postfixes = Array.ConvertAll(patches.postfixes, Wrap);
         patches.finalizers = Array.ConvertAll(patches.finalizers, Wrap);

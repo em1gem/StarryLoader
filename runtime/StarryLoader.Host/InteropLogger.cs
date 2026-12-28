@@ -16,13 +16,19 @@ internal sealed class InteropLogger : ILogger
         {
             return;
         }
+        var message = formatter(state, exception);
+        // About a guard for games whose engine library was replaced. Copies keep their own.
+        if (message.StartsWith("scripting_method_invoke wasn't found", StringComparison.Ordinal))
+        {
+            return;
+        }
         var starryLevel = level switch
         {
             LogLevel.Information => Internal.LogLevel.Info,
             LogLevel.Warning => Internal.LogLevel.Warning,
             _ => Internal.LogLevel.Error,
         };
-        StarryLogger.Write(starryLevel, "interop", $"{formatter(state, exception)}{(exception == null ? "" : $"\n{exception}")}");
+        StarryLogger.Write(starryLevel, "interop", $"{message}{(exception == null ? "" : $"\n{exception}")}");
     }
 
     private sealed class NoScope : IDisposable
