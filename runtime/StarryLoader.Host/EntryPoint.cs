@@ -36,7 +36,7 @@ public static class EntryPoint
         MenuBridge.Connect();
         if (guard.Mode == StartMode.Off)
         {
-            LeaveGameAlone("The game kept crashing while it started, even without mods, so StarryLoader is off.");
+            LeaveGameAlone("StarryLoader is off, because the game crashed without mods too.");
             return;
         }
 
@@ -44,7 +44,7 @@ public static class EntryPoint
         if (!Directory.Exists(gameAssemblies))
         {
             guard.Finish();
-            LeaveGameAlone($"There are no game assemblies in {gameAssemblies}, so mods can't run.");
+            LeaveGameAlone("Mods are off. Open the StarryLoader app and update this copy.");
             return;
         }
         Interop.Start(gameAssemblies);
@@ -62,12 +62,19 @@ public static class EntryPoint
     {
         if (!Leaderboards.Block())
         {
-            Warn("Mods are off, because StarryLoader could not block online scores in this version of the game.");
+            Warn("Mods are off, because online scores could not be blocked.");
+            return false;
+        }
+        var once = Path.Combine(StarryEnvironment.BaseDirectory, "without-mods-once");
+        if (File.Exists(once))
+        {
+            File.Delete(once);
+            Warn("Started without mods.");
             return false;
         }
         if (mode == StartMode.WithoutMods)
         {
-            Warn("Mods are off, because the game crashed twice while it was starting.");
+            Warn("Mods are off, because the game crashed twice while starting.");
             return false;
         }
         return true;
@@ -83,7 +90,7 @@ public static class EntryPoint
     {
         Menu.Notice = message;
         Menu.ModsAreBlocked = true;
-        StarryLogger.Write(LogLevel.Error, "StarryLoader", message);
+        StarryLogger.Write(LogLevel.Warning, "StarryLoader", message);
     }
 
     private static void OpenLog(string directory)

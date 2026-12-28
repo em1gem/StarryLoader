@@ -11,6 +11,7 @@ public sealed class MenuTest : IDisposable
 
     public MenuTest()
     {
+        StarryEnvironment.BaseDirectory = _directory;
         StarryPreferences.Load(PreferencesPath);
         ModManager.Current = new ModManager();
         ModManager.Current.Load(typeof(TestMod).Assembly);
@@ -98,12 +99,11 @@ public sealed class MenuTest : IDisposable
         Send($$"""{"action":"enable","mod":"{{Id}}","on":false}""");
 
         Assert.False(ModManager.Current!.Mods[0].IsRunning);
-        Assert.Equal("Off", (string)Mod["status"]!);
-        StarryPreferences.Load(PreferencesPath);
-        Assert.True(new DisabledMods().Contains(Id));
+        Assert.False((bool)Mod["enabled"]!);
+        Assert.True(ModList.Disabled.Contains(Id));
 
         Send($$"""{"action":"enable","mod":"{{Id}}","on":true}""");
-        Assert.Contains("next time", (string)Mod["status"]!);
+        Assert.Contains("Restart", (string)Mod["status"]!);
     }
 
     [Fact]
@@ -111,7 +111,7 @@ public sealed class MenuTest : IDisposable
     {
         var mods = Directory.CreateDirectory(Path.Combine(_directory, "Mods")).FullName;
         File.Copy(typeof(TestMod).Assembly.Location, Path.Combine(mods, "Renamed.dll"));
-        new DisabledMods().Set(Id, true);
+        ModList.Disabled.Set(Id, true);
         ModManager.Current = new ModManager();
         ModManager.Current.LoadAll(mods);
         Send("""{"action":"refresh"}""");

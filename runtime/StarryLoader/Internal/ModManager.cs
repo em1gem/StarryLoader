@@ -11,7 +11,6 @@ internal sealed class ModManager
     private readonly List<LoadedMod> _mods = new();
     private readonly HashSet<LoadedMod> _cleanedUp = new();
     private readonly List<InstalledMod> _installed = new();
-    private readonly DisabledMods _disabled = new();
 
     public static ModManager? Current { get; set; }
 
@@ -25,12 +24,16 @@ internal sealed class ModManager
     /// <param name="withMods">False to only list the mods, without running any of their code.</param>
     public void LoadAll(string directory, bool withMods = true)
     {
+        if (withMods)
+        {
+            ModList.Failed.Clear();
+        }
         foreach (var path in Directory.GetFiles(directory, "*.dll").OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase))
         {
             try
             {
                 var name = AssemblyName.GetAssemblyName(path);
-                if (_disabled.Contains(name.Name!) || !withMods)
+                if (ModList.Disabled.Contains(name.Name!) || !withMods)
                 {
                     _installed.Add(ReadInfo(path, name.Name!));
                     continue;
@@ -45,9 +48,10 @@ internal sealed class ModManager
             {
                 var file = Path.GetFileName(path);
                 Log(LogLevel.Error, $"{file} can't be loaded: {Explain(e)}");
+                ModList.Failed.Set(Path.GetFileNameWithoutExtension(path), true);
                 _installed.Add(new InstalledMod(Path.GetFileNameWithoutExtension(path), file)
                 {
-                    Problem = $"Can't be loaded: {(IsExplained(e) ? e.Message : "the log has the details.")}",
+                    Problem = $"Can't be loaded: {(IsExplained(e) ? e.Message : "see the log.")}",
                 });
             }
         }
@@ -85,7 +89,7 @@ internal sealed class ModManager
             return;
         }
         mod.Enabled = enabled;
-        _disabled.Set(id, !enabled);
+        ModList.Disabled.Set(id, !enabled);
         if (!enabled)
         {
             mod.Loaded?.Stop();
@@ -182,7 +186,7 @@ internal sealed class ModManager
         using var assembly = AssemblyDefinition.ReadAssembly(path);
         var info = assembly.CustomAttributes.FirstOrDefault(a => a.AttributeType.FullName == typeof(StarryInfoAttribute).FullName);
         string Argument(int index) => info?.ConstructorArguments[index].Value as string ?? "";
-        return new InstalledMod(id, info == null ? id : Argument(1), Argument(2), Argument(3)) { Enabled = !_disabled.Contains(id) };
+        return new InstalledMod(id, info == null ? id : Argument(1), Argument(2), Argument(3)) { Enabled = !ModList.Disabled.Contains(id) };
     }
 
     private static string Explain(Exception e) => IsExplained(e) ? e.Message : e.ToString();

@@ -48,18 +48,21 @@ class BootstrapTest {
     }
 
     @Test
-    fun `lets only the app that made the copy reach its settings`() {
+    fun `lets only the app that made the copy reach it`() {
         add("classes.dex")
 
         Bootstrap.addCode(module, InstallerApp("com.example.installer", "ab12"))
 
         val provider = module.androidManifest.applicationElement.getElements("provider").asSequence().last()
         fun value(id: Int) = provider.searchAttributeByResourceId(id)
-        assertEquals(Bootstrap.SETTINGS_PROVIDER, value(0x01010003).valueAsString)
-        assertEquals("com.example.game.starry.starryloader.settings", value(0x01010018).valueAsString)
+        assertEquals(Bootstrap.CHANNEL, value(0x01010003).valueAsString)
+        assertEquals("com.example.game.starry.starryloader.app", value(0x01010018).valueAsString)
         assertEquals(":starryloader", value(0x01010011).valueAsString)
         assertTrue(value(0x01010010).valueAsBoolean)
-        assertEquals("com.example.installer\nab12\n", String(content(Bootstrap.INSTALLER_ASSET)))
+        assertEquals(
+            listOf("com.example.installer", "ab12", Bootstrap.nativeVersion, Bootstrap.managedVersion),
+            String(content(Bootstrap.APP_ASSET)).lines(),
+        )
     }
 
     @Test
@@ -69,7 +72,7 @@ class BootstrapTest {
         Bootstrap.addCode(module, null)
 
         assertEquals(1, module.androidManifest.applicationElement.getElements("provider").asSequence().count())
-        assertFalse(module.zipEntryMap.contains(Bootstrap.INSTALLER_ASSET))
+        assertFalse(module.zipEntryMap.contains(Bootstrap.APP_ASSET))
     }
 
     @Test

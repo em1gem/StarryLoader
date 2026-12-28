@@ -7,12 +7,21 @@ namespace StarryLoader.Tests;
 
 public sealed class ModManagerTest : IDisposable
 {
+    private readonly string _directory = Directory.CreateTempSubdirectory("starry").FullName;
     private readonly List<string> _log = new();
     private readonly ModManager _manager = new();
 
-    public ModManagerTest() => StarryLogger.Output = (level, line) => _log.Add($"{level} {line}");
+    public ModManagerTest()
+    {
+        StarryEnvironment.BaseDirectory = _directory;
+        StarryLogger.Output = (level, line) => _log.Add($"{level} {line}");
+    }
 
-    public void Dispose() => StarryLogger.Output = (_, _) => { };
+    public void Dispose()
+    {
+        StarryLogger.Output = (_, _) => { };
+        Directory.Delete(_directory, recursive: true);
+    }
 
     private TestMod LoadTestMod()
     {

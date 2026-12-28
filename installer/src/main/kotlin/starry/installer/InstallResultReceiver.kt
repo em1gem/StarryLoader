@@ -8,6 +8,6 @@ import android.content.pm.PackageInstaller
 class InstallResultReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val sessionId = intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1)
-        InstallJob.onInstallResult(sessionId, intent)
+        AndroidInstaller.onResult(sessionId, intent)
     }
 }

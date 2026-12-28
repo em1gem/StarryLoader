@@ -9,8 +9,8 @@ import com.reandroid.arsc.chunk.xml.ResXmlElement
 object Bootstrap {
 
     internal const val PROVIDER = "starry.bootstrap.BootstrapProvider"
-    internal const val SETTINGS_PROVIDER = "starry.bootstrap.SettingsProvider"
-    internal const val INSTALLER_ASSET = "assets/starryloader/installer.txt"
+    internal const val CHANNEL = "starry.bootstrap.AppChannel"
+    internal const val APP_ASSET = "assets/starryloader/app.txt"
 
     private const val NAME = 0x01010003
     private const val EXPORTED = 0x01010010
@@ -33,8 +33,17 @@ object Bootstrap {
     private const val LIBRARY_FOLDER = "lib/arm64-v8a"
     private val DEX_FILE = Regex("classes(\\d*)\\.dex")
 
+    /** Identifies the files that only a new install can change. */
+    val nativeVersion: String by lazy { sha256Hex((DEX_FILES + LIBRARIES).map(::fileForCopies).reduce(ByteArray::plus)) }
+
+    /** Identifies the .NET files, which the app can also send to an installed copy. */
+    val managedVersion: String by lazy { sha256Hex(managedFiles()) }
+
+    /** A zip with the .NET class libraries and StarryLoader itself. */
+    fun managedFiles(): ByteArray = fileForCopies("managed.zip")
+
     /** The authority through which the StarryLoader app reaches a copy. */
-    fun settingsAuthority(copyPackage: String) = "$copyPackage.starryloader.settings"
+    fun channelAuthority(copyPackage: String) = "$copyPackage.starryloader.app"
 
     /** Expects the manifest to have the copy's package name already. Without an [installer], no app can reach the copy. */
     internal fun addCode(module: ApkModule, installer: InstallerApp?) {
@@ -44,15 +53,15 @@ object Bootstrap {
         DEX_FILES.forEachIndexed { index, name ->
             module.zipEntryMap.add(ByteInputSource(fileForCopies(name), "classes${lastDex + 1 + index}.dex"))
         }
-        module.zipEntryMap.add(ByteInputSource(fileForCopies("managed.zip"), MANAGED_ASSET))
+        module.zipEntryMap.add(ByteInputSource(managedFiles(), MANAGED_ASSET))
         val manifest = module.androidManifest
         // Higher numbers start first. The game's other providers use 100 at most.
         addProvider(manifest, PROVIDER, "${manifest.packageName}.starryloader", exported = false)
             .getOrCreateAndroidAttribute("initOrder", INIT_ORDER).setValueAsDecimal(Int.MAX_VALUE)
         if (installer != null) {
-            val trusted = "${installer.packageName}\n${installer.signerSha256}\n"
-            module.zipEntryMap.add(ByteInputSource(trusted.toByteArray(), INSTALLER_ASSET))
-            addProvider(manifest, SETTINGS_PROVIDER, settingsAuthority(manifest.packageName), exported = true)
+            val lines = listOf(installer.packageName, installer.signerSha256, nativeVersion, managedVersion)
+            module.zipEntryMap.add(ByteInputSource(lines.joinToString("\n").toByteArray(), APP_ASSET))
+            addProvider(manifest, CHANNEL, channelAuthority(manifest.packageName), exported = true)
                 .getOrCreateAndroidAttribute("process", PROCESS).valueAsString = ":starryloader"
         }
         manifest.refreshFull()

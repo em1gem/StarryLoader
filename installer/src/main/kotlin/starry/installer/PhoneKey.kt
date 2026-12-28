@@ -10,14 +10,20 @@ object PhoneKey {
     // The file is protected by the app's private storage. PKCS12 needs a password, but it adds nothing here.
     private val PASSWORD = "starry".toCharArray()
 
+    @Synchronized
     fun loadOrCreate(context: Context): SigningKey {
-        val file = File(context.filesDir, "signing-key.p12")
-        if (file.exists()) return SigningKey.load(file, PASSWORD)
+        val file = file(context)
+        return if (file.exists()) SigningKey.load(file, PASSWORD) else SigningKey.generate().also { save(context, it) }
+    }
+
+    /** Replaces the key. Copies signed with the old one can't be updated any more. */
+    @Synchronized
+    fun save(context: Context, key: SigningKey) {
         // Written under another name first, so an interrupted save never leaves a broken key.
         val draft = File(context.filesDir, "signing-key.new")
-        val key = SigningKey.generate()
         key.save(draft, PASSWORD)
-        check(draft.renameTo(file)) { "Could not save the signing key" }
-        return key
+        check(draft.renameTo(file(context))) { "Could not save the signing key" }
     }
+
+    private fun file(context: Context) = File(context.filesDir, "signing-key.p12")
 }

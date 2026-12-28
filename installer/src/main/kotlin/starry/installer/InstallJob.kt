@@ -1,8 +1,6 @@
 package starry.installer
 
 import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Handler
@@ -13,7 +11,6 @@ import java.io.File
 import java.util.concurrent.Callable
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
-import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 import starry.patcher.CopyKind
@@ -23,21 +20,19 @@ import starry.patcher.PatchException
 import starry.patcher.SigningKey
 import starry.patcher.sha256
 
-/** Makes and installs a copy in the background. Lives as long as the process, so the screen can come and go. */
+/** Makes or updates a copy in the background. Lives as long as the process, so the screen can come and go. */
 object InstallJob {
 
     private const val TAG = "StarryInstaller"
     private const val STEP_TIMEOUT_MINUTES = 5L
-    private const val VERIFICATION_REASON = "android.content.pm.extra.DEVELOPER_VERIFICATION_FAILURE_REASON"
+
+    /** What the generator needs besides the space for the copy. */
+    private const val GENERATOR_BYTES = 350L shl 20
 
     private val mainThread = Handler(Looper.getMainLooper())
-    private val results = LinkedBlockingQueue<Intent>()
 
     @Volatile
     private var cancelled = false
-
-    @Volatile
-    private var sessionId = -1
 
     /** Only touched on the main thread. */
     var state: JobState = JobState.Idle
@@ -46,36 +41,34 @@ object InstallJob {
 
     val isRunning get() = state is JobState.Working || state is JobState.NeedsConfirmation
 
-    fun start(context: Context, game: InstalledGame) {
+    /** Brings the game's copy up to date, or makes it. [repair] does everything again, even if nothing seems wrong. */
+    fun start(context: Context, game: InstalledGame, repair: Boolean = false) {
         if (isRunning) return
         val app = context.applicationContext
         cancelled = false
-        results.clear()
-        state = JobState.Working(app.getString(R.string.step_prepare), 0)
+        state = JobState.Working(listOf(Stage.CHECK), Stage.CHECK, 0)
         listener?.invoke(state)
-        Thread({ runToEnd(app, game) }, "install-job").start()
+        Thread({ runToEnd(app, game, repair) }, "install-job").start()
     }
 
-    fun cancel(context: Context) {
+    fun cancel() {
         cancelled = true
-        CopyInstaller.abandon(context, sessionId)
-        results.offer(Intent())
-        publish(JobState.Working(context.getString(R.string.step_cancelling), 0))
+        AndroidInstaller.wakeUp()
     }
 
-    fun onInstallResult(id: Int, result: Intent) {
-        if (id == sessionId) results.offer(result) else Log.w(TAG, "Ignored a result for old session $id")
+    /** Forgets how the last job ended. */
+    fun clear() {
+        if (!isRunning) state = JobState.Idle
     }
 
-    private fun runToEnd(context: Context, game: InstalledGame) {
-        val workDir = File(context.cacheDir, "patched")
+    private fun runToEnd(context: Context, game: InstalledGame, repair: Boolean) {
+        val workDir = File(context.cacheDir, "job")
         val end = try {
             workDir.deleteRecursively()
-            CopyInstaller.abandonAll(context)
-            Run(context, game, workDir).execute()
+            Run(context, game, workDir).execute(repair)
             JobState.Finished(game.copyPackage)
         } catch (e: JobFailure) {
-            failed(context, e.userMessage, e, e.needsPermission)
+            failed(context, e.userMessage, e, e.help)
         } catch (e: PatchException) {
             failed(context, e.message.orEmpty(), e)
         } catch (e: Exception) {
@@ -84,16 +77,21 @@ object InstallJob {
             failed(context, context.getString(R.string.error_unknown, "out of memory"), e)
         } finally {
             workDir.deleteRecursively()
-            sessionId = -1
         }
         publish(end)
     }
 
-    private fun failed(context: Context, message: String, cause: Throwable, needsPermission: Boolean = false): JobState {
-        if (cancelled) return JobState.Failed(context.getString(R.string.cancelled), "Cancelled in the app")
+    private fun failed(
+        context: Context,
+        message: String,
+        cause: Throwable,
+        help: JobFailure.Help = JobFailure.Help.NONE,
+    ): JobState {
+        if (cancelled) return JobState.Idle
         Log.e(TAG, message, cause)
+        val app = context.packageManager.getPackageInfo(context.packageName, 0).versionName
         val phone = "${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}, ${Build.DISPLAY}"
-        return JobState.Failed(message, "$message\n$phone\n${Log.getStackTraceString(cause)}", needsPermission)
+        return JobState.Failed(message, "$message\nStarryLoader $app\n$phone\n${Log.getStackTraceString(cause)}", help)
     }
 
     private fun publish(newState: JobState) {
@@ -103,45 +101,70 @@ object InstallJob {
         }
     }
 
-    private class JobFailure(val userMessage: String, details: String = userMessage, val needsPermission: Boolean = false) :
-        Exception(details)
-
     private class Run(private val context: Context, private val game: InstalledGame, private val workDir: File) {
 
         private val steps = Executors.newSingleThreadExecutor()
-        private val totalBytes = game.apks.sumOf { it.length() }
-        private var doneBytes = 0L
+        private var stages = emptyList<Stage>()
 
-        fun execute() {
+        fun execute(repair: Boolean) {
             try {
-                val key = step(R.string.step_prepare) { prepare() }
-                val patcher = GamePatcher(game.edition, CopyKind.PLAYER, key, thisApp())
-                game.apks.forEach { apk ->
-                    step(R.string.step_check, apk) { patcher.check(apk) }
-                    doneBytes += apk.length()
+                val parts = if (repair) {
+                    CopyPart.entries.toSet()
+                } else {
+                    CopyPart.outdated(context, game, CopyChannel.tryWith(context, game) { it.state() })
                 }
-                CopyInstaller(context, game.copyPackage, totalBytes).use { installer ->
-                    sessionId = installer.sessionId
-                    game.apks.forEach { apk -> patchInto(installer, patcher, apk) }
-                    step(R.string.step_waiting) { installer.commit() }
+                stages = buildList {
+                    if (CopyPart.INSTALL in parts) addAll(listOf(Stage.CHECK, Stage.PATCH, Stage.INSTALL))
+                    if (CopyPart.ASSEMBLIES in parts) add(Stage.PREPARE)
                 }
-                waitForAndroid()
-                InstalledGame.find(context, game.edition)?.let { MenuButtonSwitch.send(context, it) }
+                if (CopyPart.INSTALL in parts) install()
+                val copy = InstalledGame.find(context, game.edition)?.let { CopyChannel.open(context, it) }
+                    ?: throw IllegalStateException("The copy can't be reached")
+                copy.sendMenuButton()
+                if (repair) copy.forgetCrashes()
+                // A fresh install has its own.
+                if (CopyPart.LOADER in parts && CopyPart.INSTALL !in parts) copy.updateLoader()
+                if (CopyPart.ASSEMBLIES in parts) prepareForMods(copy)
             } finally {
                 steps.shutdownNow()
             }
         }
 
-        private fun prepare(): SigningKey {
-            if (!context.packageManager.canRequestPackageInstalls()) {
-                throw JobFailure(context.getString(R.string.error_permission), needsPermission = true)
+        private fun install() {
+            val totalBytes = game.apks.sumOf { it.length() }
+            val key = step(Stage.CHECK, 0) { checkPhone(totalBytes) }
+            val patcher = GamePatcher(game.edition, CopyKind.PLAYER, key, thisApp())
+            var done = 0L
+            fun percent() = (done * 100 / totalBytes).toInt()
+            for (apk in game.apks) {
+                step(Stage.CHECK, percent()) { patcher.check(apk) }
+                done += apk.length()
             }
+            openInstaller(totalBytes).use { installer ->
+                done = 0
+                for (apk in game.apks) {
+                    val patched = File(workDir, apk.name)
+                    step(Stage.PATCH, percent()) { patcher.patch(apk, patched) }
+                    step(Stage.PATCH, percent()) { installer.add(patched) }
+                    patched.delete()
+                    done += apk.length()
+                }
+                enter(Stage.INSTALL, null)
+                installer.install()
+            }
+        }
+
+        private fun openInstaller(totalBytes: Long) = when (InstallMethod.chosen(context)) {
+            InstallMethod.ANDROID ->
+                AndroidInstaller(context, game.copyPackage, totalBytes) { publish(JobState.NeedsConfirmation(it)) }
+            InstallMethod.SHIZUKU -> ShizukuInstaller(context, game.copyPackage, totalBytes)
+        }
+
+        private fun checkPhone(totalBytes: Long): SigningKey {
             // The finished copy, plus the largest part twice while it is rewritten and signed.
-            val needed = totalBytes + 2 * game.apks.maxOf { it.length() }
+            val needed = totalBytes + maxOf(2 * game.apks.maxOf { it.length() }, GENERATOR_BYTES)
             val free = context.cacheDir.usableSpace
-            if (free < needed) {
-                throw JobFailure(context.getString(R.string.error_space, size(needed), size(free)))
-            }
+            if (free < needed) throw JobFailure(context.getString(R.string.error_space, size(needed), size(free)))
             val key = PhoneKey.loadOrCreate(context)
             if (game.copy != null && game.copy.signerSha256 != key.certificate.sha256()) {
                 throw JobFailure(context.getString(R.string.error_other_key, CopyKind.PLAYER.label(game.edition)))
@@ -154,72 +177,31 @@ object InstallJob {
             return InstallerApp(info.packageName, InstalledCopy(info).signerSha256)
         }
 
-        private fun patchInto(installer: CopyInstaller, patcher: GamePatcher, apk: File) {
-            val patched = File(workDir, apk.name)
-            step(R.string.step_patch, apk) { patcher.patch(apk, patched) }
-            step(R.string.step_transfer, apk) { installer.add(patched) }
-            patched.delete()
-            doneBytes += apk.length()
+        private fun prepareForMods(copy: CopyChannel) {
+            enter(Stage.PREPARE, 0)
+            // Those of another game version would crash the copy if this fails.
+            copy.removeAssemblies()
+            val assemblies = AssemblyGenerator(context, game, workDir).run({ cancelled }) { enter(Stage.PREPARE, it) }
+            step(Stage.PREPARE, 100) { copy.sendAssemblies(assemblies, AssemblyGenerator.source(context, game)) }
         }
 
-        private fun waitForAndroid() {
-            while (true) {
-                val result = results.poll(STEP_TIMEOUT_MINUTES, TimeUnit.MINUTES)
-                if (cancelled) throw JobFailure(context.getString(R.string.cancelled))
-                if (result == null) {
-                    CopyInstaller.abandon(context, sessionId)
-                    throw timedOut(context.getString(R.string.step_waiting))
-                }
-                when (val status = result.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
-                    PackageInstaller.STATUS_SUCCESS -> return
-                    PackageInstaller.STATUS_PENDING_USER_ACTION -> publish(JobState.NeedsConfirmation(promptFrom(result)))
-                    else -> throw installFailure(status, result)
-                }
-            }
-        }
-
-        @Suppress("DEPRECATION")
-        private fun promptFrom(result: Intent): Intent =
-            result.getParcelableExtra(Intent.EXTRA_INTENT) ?: throw JobFailure(
-                context.getString(R.string.error_blocked), "Android asked for confirmation without a prompt",
-            )
-
-        private fun installFailure(status: Int, result: Intent): JobFailure {
-            val message = when {
-                result.hasExtra(VERIFICATION_REASON) -> R.string.error_verification
-                status == PackageInstaller.STATUS_FAILURE_ABORTED -> R.string.error_declined
-                status == PackageInstaller.STATUS_FAILURE_BLOCKED -> R.string.error_blocked
-                status == PackageInstaller.STATUS_FAILURE_CONFLICT -> R.string.error_conflict
-                status == PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> R.string.error_incompatible
-                status == PackageInstaller.STATUS_FAILURE_INVALID -> R.string.error_invalid
-                status == PackageInstaller.STATUS_FAILURE_STORAGE -> R.string.error_storage
-                else -> null
-            }
-            val androidMessage = result.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "no message"
-            val reason = result.getIntExtra(VERIFICATION_REASON, -1)
-            return JobFailure(
-                message?.let(context::getString) ?: context.getString(R.string.error_unknown, androidMessage),
-                "Install status $status: $androidMessage (verification reason $reason)",
-            )
-        }
-
-        private fun <T> step(title: Int, apk: File? = null, work: () -> T): T {
-            val message = if (apk == null) context.getString(title) else context.getString(title, apk.name)
+        private fun enter(stage: Stage, percent: Int?) {
             if (cancelled) throw JobFailure(context.getString(R.string.cancelled))
-            Log.i(TAG, message)
-            publish(JobState.Working(message, (doneBytes * 100 / (2 * totalBytes)).toInt()))
+            publish(JobState.Working(stages, stage, percent))
+        }
+
+        private fun <T> step(stage: Stage, percent: Int, work: () -> T): T {
+            enter(stage, percent)
             val task = steps.submit(Callable { work() })
             return try {
                 task.get(STEP_TIMEOUT_MINUTES, TimeUnit.MINUTES)
             } catch (_: TimeoutException) {
                 task.cancel(true)
-                throw timedOut(message)
+                throw JobFailure(context.getString(R.string.error_timeout, context.getString(stage.title)))
             } catch (e: ExecutionException) {
                 throw e.cause ?: e
             }
         }
-
-        private fun timedOut(step: String) = JobFailure(context.getString(R.string.error_timeout, step))
 
         private fun size(bytes: Long) = Formatter.formatShortFileSize(context, bytes)
     }

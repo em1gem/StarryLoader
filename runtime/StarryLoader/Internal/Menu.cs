@@ -67,7 +67,7 @@ internal static class Menu
             case "retry":
                 Guard?.Reset();
                 ModsAreBlocked = false;
-                Notice = "Mods start again the next time you open the game.";
+                Notice = "Restart the game to load mods.";
                 StarryLogger.Write(LogLevel.Info, "StarryLoader", "mods were turned on again");
                 break;
         }
@@ -132,11 +132,10 @@ internal static class Menu
     private static string StatusOf(InstalledMod mod) => mod switch
     {
         { Problem: { } problem } => problem,
-        { Enabled: false } => "Off",
-        { Loaded.IsRunning: true } => "",
-        { Loaded.HasFailed: true } => "Stopped because of errors. The log has the details.",
+        { Enabled: false } or { Loaded.IsRunning: true } => "",
+        { Loaded.HasFailed: true } => "Stopped after errors. See the log.",
         _ when ModsAreBlocked => "Not running",
-        _ => "Starts the next time you open the game",
+        _ => "Restart the game to load it",
     };
 
     private static JsonArray Settings(IEnumerable<PreferenceCategory> categories) =>

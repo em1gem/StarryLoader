@@ -22,7 +22,7 @@ int on_il2cpp_init(const char *domain_name) {
     const int result = original_il2cpp_init(domain_name);
     LOG(INFO, "[il2cpp-init] finished, result %d", result);
     if (const auto dirs = directories.get_future().get()) {
-        start_dotnet(*dirs);
+        start_dotnet(*dirs, "StarryLoader.Host");
     }
     return result;
 }

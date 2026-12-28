@@ -30,7 +30,7 @@ val buildHost = tasks.register<Exec>("buildHost") {
     inputs.files(listOf("runtime", "third_party/Il2CppInterop").map { folder ->
         rootProject.fileTree(folder) {
             include("**/*.cs", "**/*.csproj", "**/*.props")
-            exclude("**/bin", "**/obj", "StarryLoader.Tests")
+            exclude("**/bin", "**/obj", "StarryLoader.Tests", "StarryLoader.Generator", "Cpp2IL")
         }
     })
     outputs.dir(project.resolve("bin/bundle"))
@@ -48,7 +48,7 @@ val copyFiles = tasks.register<Sync>("copyFiles") {
         eachFile { path = name }
         includeEmptyDirs = false
     }
-    from(buildHost)
+    from(buildHost) { exclude("*.jar") }
     // Android builds drop .so files they find among a library's resources.
     rename("(.+)", "$1.bin")
     into(layout.buildDirectory.dir("copy-files/starry/patcher"))

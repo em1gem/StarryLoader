@@ -78,16 +78,5 @@ public static class StarryPreferences
         }
     }
 
-    /// <summary>For the loader's own values, which players don't see among the settings.</summary>
-    internal static void Store(string category, string entry, JsonNode value)
-    {
-        if (_stored[category] is not JsonObject values)
-        {
-            _stored[category] = values = new JsonObject();
-        }
-        values[entry] = value;
-        Save();
-    }
-
     internal static JsonNode? Stored(string category, string entry) => (_stored[category] as JsonObject)?[entry];
 }

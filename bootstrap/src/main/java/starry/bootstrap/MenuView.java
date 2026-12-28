@@ -97,7 +97,7 @@ final class MenuView extends FrameLayout {
         }
         JSONArray list = content.getJSONArray("mods");
         if (list.length() == 0) {
-            mods.addView(Style.text(activity, "No mods installed.", 15, Style.TEXT_MUTED), spaced(0));
+            mods.addView(Style.text(activity, "No mods", 15, Style.TEXT_MUTED), spaced(0));
         }
         for (int i = 0; i < list.length(); i++) {
             addMod(list.getJSONObject(i));
@@ -107,8 +107,7 @@ final class MenuView extends FrameLayout {
             mods.addView(Style.heading(activity, "Other settings"), spaced(24));
             addSettings(otherSettings);
         }
-        TextView version = Style.text(activity, "StarryLoader " + content.getString("version")
-                + ". Unofficial, not made by the developer of Fractal Space.", 13, Style.TEXT_MUTED);
+        TextView version = Style.text(activity, "StarryLoader " + content.getString("version"), 13, Style.TEXT_MUTED);
         mods.addView(version, spaced(28));
         showLog(content.getJSONArray("log"));
     }
@@ -206,8 +205,7 @@ final class MenuView extends FrameLayout {
     private void request(JSONObject message) {
         if (!ModMenu.send(message)) {
             mods.removeAllViews();
-            mods.addView(Style.text(activity, "StarryLoader isn't running. If the game is still loading, try again in a moment.",
-                    15, Style.WARNING));
+            mods.addView(Style.text(activity, "StarryLoader isn't running.", 15, Style.WARNING));
         }
     }
 

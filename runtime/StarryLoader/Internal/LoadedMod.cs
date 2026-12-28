@@ -73,6 +73,7 @@ internal sealed class LoadedMod
         }
         IsRunning = false;
         HasFailed = true;
+        ModList.Failed.Set(Assembly.GetName().Name!, true);
         StarryLogger.Write(LogLevel.Error, "StarryLoader",
             $"{Info.Name} is disabled until the game restarts, because {(disable ? "it could not start" : "it keeps failing")}.");
     }

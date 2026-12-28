@@ -36,7 +36,7 @@ std::string list_assemblies(const std::string &directory) {
 
 }  // namespace
 
-void start_dotnet(const Directories &directories) {
+void start_dotnet(const Directories &directories, const std::string &assembly) {
     // The debugger and profiler channels need a temporary folder that Android apps do not have.
     setenv("DOTNET_EnableDiagnostics", "0", 1);
 
@@ -72,7 +72,7 @@ void start_dotnet(const Directories &directories) {
     LOG(INFO, "[dotnet] starting");
     void *host = nullptr;
     unsigned int domain_id = 0;
-    int result = initialize((base_dir + "StarryLoader.Host.dll").c_str(), "StarryLoader",
+    int result = initialize((base_dir + assembly + ".dll").c_str(), "StarryLoader",
                             sizeof(keys) / sizeof(keys[0]), keys, values, &host, &domain_id);
     if (result < 0) {
         LOG(ERROR, "[dotnet] runtime did not start, error 0x%08x", result);
@@ -81,7 +81,7 @@ void start_dotnet(const Directories &directories) {
     LOG(INFO, "[dotnet] runtime started");
 
     ManagedStart start = nullptr;
-    result = create_delegate(host, domain_id, "StarryLoader.Host", "StarryLoader.Host.EntryPoint", "Start",
+    result = create_delegate(host, domain_id, assembly.c_str(), (assembly + ".EntryPoint").c_str(), "Start",
                              reinterpret_cast<void **>(&start));
     if (result < 0) {
         LOG(ERROR, "[dotnet] managed entry point not found, error 0x%08x", result);
