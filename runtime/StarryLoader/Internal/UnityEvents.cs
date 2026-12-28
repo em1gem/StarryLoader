@@ -56,6 +56,7 @@ internal static class UnityEvents
             Mods.Run(nameof(StarryMod.OnSceneWasInitialized), mod => mod.OnSceneWasInitialized(scene.Index, scene.Name));
         }
         Mods.Run(nameof(StarryMod.OnUpdate), static mod => mod.OnUpdate());
+        ScreenButtons.ShowChanges();
     }
 
     public static void FixedUpdate() => Mods.Run(nameof(StarryMod.OnFixedUpdate), static mod => mod.OnFixedUpdate());

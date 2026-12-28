@@ -7,6 +7,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 import android.view.ViewGroup;
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -21,6 +22,8 @@ final class ModMenu implements Application.ActivityLifecycleCallbacks {
     private static final Handler MAIN_THREAD = new Handler(Looper.getMainLooper());
 
     private static MenuView current;
+    /** Kept for when Android makes the game's window again. The managed code only sends changes. */
+    private static JSONArray buttons = new JSONArray();
 
     private Activity owner;
 
@@ -41,15 +44,24 @@ final class ModMenu implements Application.ActivityLifecycleCallbacks {
     /** Called by the managed code, on its own thread. */
     static void show(String content) {
         MAIN_THREAD.post(() -> {
-            if (current == null) {
-                return;
-            }
             try {
-                current.show(new JSONObject(content));
+                JSONObject message = new JSONObject(content);
+                if (message.has("buttons")) {
+                    buttons = message.getJSONArray("buttons");
+                    showButtons();
+                } else if (current != null) {
+                    current.show(message);
+                }
             } catch (JSONException e) {
                 Log.e(TAG, "[menu] unreadable content", e);
             }
         });
+    }
+
+    private static void showButtons() throws JSONException {
+        if (current != null) {
+            current.showButtons(buttons);
+        }
     }
 
     @Override
@@ -62,6 +74,11 @@ final class ModMenu implements Application.ActivityLifecycleCallbacks {
             current = new MenuView(activity);
             activity.addContentView(current, new ViewGroup.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            try {
+                showButtons();
+            } catch (JSONException e) {
+                Log.e(TAG, "[menu] unreadable buttons", e);
+            }
         }
         current.setButtonHidden(MenuButtonSetting.isHidden(activity));
     }

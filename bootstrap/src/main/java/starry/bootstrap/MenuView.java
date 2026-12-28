@@ -30,6 +30,8 @@ final class MenuView extends FrameLayout {
 
     private final Activity activity;
     private final MenuButton button;
+    private final Draggable buttonPlace;
+    private final ModButtons modButtons;
     private final LinearLayout panel;
     private final ScrollView modsPage;
     private final LinearLayout mods;
@@ -47,7 +49,11 @@ final class MenuView extends FrameLayout {
         super(activity);
         this.activity = activity;
 
+        modButtons = new ModButtons(activity);
+        addView(modButtons, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+
         button = new MenuButton(activity);
+        buttonPlace = new Draggable(button, "", Draggable.Start.ANY_MOVE);
         button.setOnClickListener(view -> open());
         addView(button, new LayoutParams(dp(52), dp(52)));
 
@@ -85,6 +91,10 @@ final class MenuView extends FrameLayout {
     void setButtonHidden(boolean hidden) {
         buttonHidden = hidden;
         Style.show(button, !hidden && !isOpen());
+    }
+
+    void showButtons(JSONArray buttons) throws JSONException {
+        modButtons.show(buttons);
     }
 
     void show(JSONObject content) throws JSONException {
@@ -242,11 +252,11 @@ final class MenuView extends FrameLayout {
     protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
         super.onLayout(changed, left, top, right, bottom);
         if (changed) {
-            button.place(right - left, bottom - top);
+            buttonPlace.restore(right - left, bottom - top, 0.5f, 0);
         }
     }
 
-    private static JSONObject message(String action, Object... values) {
+    static JSONObject message(String action, Object... values) {
         JSONObject message = new JSONObject();
         try {
             message.put("action", action);

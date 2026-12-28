@@ -16,6 +16,7 @@ final class Style {
 
     static final int BACKGROUND = 0xFF0A1126;
     static final int SELECTED = 0xFF1E1F4D;
+    static final int ON = 0xFF0E6E7D;
     static final int OUTLINE = 0xFF6A6FC4;
     static final int TEXT = 0xFFECF7FF;
     static final int TEXT_MUTED = 0xFFAEC1DE;

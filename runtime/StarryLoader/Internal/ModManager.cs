@@ -138,6 +138,7 @@ internal sealed class ModManager
                 continue;
             }
             RemovePatches(mod.Mod.HarmonyInstance);
+            ScreenButtons.RemoveOf(mod);
             try
             {
                 mod.Mod.OnDeinitializeMod();

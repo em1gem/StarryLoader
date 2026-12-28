@@ -64,6 +64,9 @@ internal static class Menu
                     return;
                 }
                 break;
+            case "button":
+                ScreenButtons.Touch((int)message["id"]!, (string)message["change"]!);
+                return;
             case "retry":
                 Guard?.Reset();
                 ModsAreBlocked = false;

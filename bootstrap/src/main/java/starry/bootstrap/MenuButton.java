@@ -1,17 +1,12 @@
 package starry.bootstrap;
 
-import android.annotation.SuppressLint;
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
-import android.view.MotionEvent;
 import android.view.View;
-import android.view.ViewConfiguration;
 
-/** The star that opens the mod menu. It can be dragged to where it doesn't cover the game's own buttons. */
-@SuppressLint("ViewConstructor")
+/** The star that opens the mod menu. */
 final class MenuButton extends View {
 
     private static final int POINTS = 5;
@@ -20,36 +15,14 @@ final class MenuButton extends View {
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path star = new Path();
-    private final SharedPreferences position;
-    private final int touchSlop;
-
-    private float downX;
-    private float downY;
-    private float startX;
-    private float startY;
-    private boolean dragging;
 
     MenuButton(Context context) {
         super(context);
-        position = context.getSharedPreferences("starryloader-menu", Context.MODE_PRIVATE);
-        touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
         fill.setColor(Style.BACKGROUND);
         line.setColor(Style.ACCENT);
         line.setStrokeJoin(Paint.Join.ROUND);
         setAlpha(0.75f);
         setContentDescription("Mod menu");
-    }
-
-    /** The position is kept as a share of the free space, so it also fits when the screen's size changes. */
-    void place(int parentWidth, int parentHeight) {
-        move(position.getFloat("x", 0.5f) * (parentWidth - getWidth()), position.getFloat("y", 0f) * (parentHeight - getHeight()));
-    }
-
-    private void move(float x, float y) {
-        setX(x);
-        setY(y);
-        // Android leaves out the parts of the window where it last saw nothing but the game.
-        getParent().requestTransparentRegion(this);
     }
 
     @Override
@@ -80,49 +53,5 @@ final class MenuButton extends View {
         canvas.drawCircle(centre, centre, radius, line);
         line.setStyle(Paint.Style.FILL_AND_STROKE);
         canvas.drawPath(star, line);
-    }
-
-    @Override
-    public boolean onTouchEvent(MotionEvent event) {
-        View parent = (View) getParent();
-        switch (event.getActionMasked()) {
-            case MotionEvent.ACTION_DOWN:
-                downX = event.getRawX();
-                downY = event.getRawY();
-                startX = getX();
-                startY = getY();
-                dragging = false;
-                return true;
-            case MotionEvent.ACTION_MOVE:
-                float moveX = event.getRawX() - downX;
-                float moveY = event.getRawY() - downY;
-                dragging |= Math.hypot(moveX, moveY) > touchSlop;
-                if (dragging) {
-                    move(limit(startX + moveX, parent.getWidth() - getWidth()),
-                            limit(startY + moveY, parent.getHeight() - getHeight()));
-                }
-                return true;
-            case MotionEvent.ACTION_UP:
-                if (dragging) {
-                    position.edit()
-                            .putFloat("x", getX() / Math.max(1, parent.getWidth() - getWidth()))
-                            .putFloat("y", getY() / Math.max(1, parent.getHeight() - getHeight()))
-                            .apply();
-                } else {
-                    performClick();
-                }
-                return true;
-            default:
-                return true;
-        }
-    }
-
-    @Override
-    public boolean performClick() {
-        return super.performClick();
-    }
-
-    private static float limit(float value, float max) {
-        return Math.max(0, Math.min(value, max));
     }
 }

@@ -9,10 +9,12 @@ namespace HelloStarry;
 public class Main : StarryMod
 {
     private Entry<string> _greeting;
+    private StarryToggle _toggle;
 
     public override void OnInitializeMod()
     {
         _greeting = StarryPreferences.CreateCategory("HelloStarry").CreateEntry("greeting", "Hello from StarryLoader");
+        _toggle = StarryButtons.AddToggle("Hello", true);
         LoggerInstance.Msg(_greeting.Value);
     }
 
@@ -23,7 +25,10 @@ public class Main : StarryMod
 
     public override void OnGUI()
     {
-        GUI.Label(new Rect(40, 40, 800, 60), _greeting.Value);
+        if (_toggle.IsOn)
+        {
+            GUI.Label(new Rect(40, 40, 800, 60), _greeting.Value);
+        }
     }
 }
 
