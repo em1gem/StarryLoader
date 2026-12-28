@@ -117,7 +117,10 @@ private class Metadata(dll: ByteArray) {
     }
 
     private fun blobText(): String {
-        val bytes = ByteArray(compressed())
+        val length = compressed()
+        // A damaged file can claim more than the phone has memory for.
+        require(length <= data.remaining())
+        val bytes = ByteArray(length)
         data.get(bytes)
         return String(bytes)
     }

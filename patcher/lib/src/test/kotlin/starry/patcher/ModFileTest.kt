@@ -1,6 +1,7 @@
 package starry.patcher
 
 import java.util.zip.ZipInputStream
+import kotlin.random.Random
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -33,6 +34,16 @@ class ModFileTest {
     fun `refuses damaged and unrelated files`() {
         for (length in 0..mod.size / 2 step 97) {
             assertThrows(PatchException::class.java) { ModFile.read(mod.copyOf(length)) }
+        }
+        val random = Random(1)
+        repeat(20_000) {
+            val damaged = mod.copyOf()
+            repeat(1 + random.nextInt(8)) { damaged[random.nextInt(damaged.size)] = random.nextInt().toByte() }
+            // Some changes don't matter. The others have to be refused, not to end in another error.
+            try {
+                ModFile.read(damaged)
+            } catch (_: PatchException) {
+            }
         }
         assertThrows(PatchException::class.java) { ModFile.read("Not a DLL".repeat(100).toByteArray()) }
     }
