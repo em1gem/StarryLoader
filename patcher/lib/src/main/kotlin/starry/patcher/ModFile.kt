@@ -9,7 +9,13 @@ import java.nio.ByteOrder
  *
  * @property id the assembly's name, which stays the same when the file is renamed
  */
-class ModFile private constructor(val id: String, val name: String, val version: String, val author: String) {
+class ModFile private constructor(
+    val id: String,
+    val name: String,
+    val version: String,
+    val author: String,
+    val offByDefault: Boolean,
+) {
 
     companion object {
         private const val INFO = "StarryInfoAttribute"
@@ -22,8 +28,8 @@ class ModFile private constructor(val id: String, val name: String, val version:
                 }
                 val info = metadata.assemblyAttribute(INFO) ?: throw notAMod()
                 // The first argument is the mod's class.
-                val (_, name, version, author) = info
-                return ModFile(metadata.assemblyName, name, version, author)
+                val (_, name, version, author) = info.arguments
+                return ModFile(metadata.assemblyName, name, version, author, "OffByDefault" in info.switches)
             } catch (_: BufferUnderflowException) {
                 throw notAMod()
             } catch (_: IndexOutOfBoundsException) {
@@ -36,6 +42,9 @@ class ModFile private constructor(val id: String, val name: String, val version:
         private fun notAMod() = PatchException("This is not a StarryLoader mod.")
     }
 }
+
+/** @property switches the names of the true/false properties that are set to true */
+private class Attribute(val arguments: List<String>, val switches: Set<String>)
 
 /** The parts of .NET metadata (ECMA-335, partition II) that lead to an attribute of the assembly. */
 private class Metadata(dll: ByteArray) {
@@ -83,8 +92,8 @@ private class Metadata(dll: ByteArray) {
 
     val references: List<String> get() = (1..rowCounts[ASSEMBLY_REF]).map { string(cell(ASSEMBLY_REF, it, 6)) }
 
-    /** The text arguments of the first attribute with this class name, or null if the assembly has none. */
-    fun assemblyAttribute(className: String): List<String>? {
+    /** The first attribute with this class name, or null if the assembly has none. Its arguments have to be text. */
+    fun assemblyAttribute(className: String): Attribute? {
         for (row in 1..rowCounts[CUSTOM_ATTRIBUTE]) {
             val constructor = cell(CUSTOM_ATTRIBUTE, row, 1)
             if (constructor and 7 != MEMBER_REF_CONSTRUCTOR) continue
@@ -93,13 +102,24 @@ private class Metadata(dll: ByteArray) {
             data.position(blobs + cell(CUSTOM_ATTRIBUTE, row, 2))
             compressed()
             require(data.short.toInt() == 1)
-            return List(4) {
-                val bytes = ByteArray(compressed())
-                data.get(bytes)
-                String(bytes)
-            }
+            return Attribute(List(4) { blobText() }, switches())
         }
         return null
+    }
+
+    private fun switches(): Set<String> = buildSet {
+        repeat(data.short.toInt()) {
+            // Anything else is from a newer StarryLoader, and its length isn't known.
+            if (data.get().toInt() != PROPERTY || data.get().toInt() != BOOLEAN) return@buildSet
+            val name = blobText()
+            if (data.get().toInt() == 1) add(name)
+        }
+    }
+
+    private fun blobText(): String {
+        val bytes = ByteArray(compressed())
+        data.get(bytes)
+        return String(bytes)
     }
 
     private fun findRoot(): Int {
@@ -166,6 +186,8 @@ private class Metadata(dll: ByteArray) {
         const val ASSEMBLY_REF = 0x23
         const val MEMBER_REF_CONSTRUCTOR = 3
         const val TYPE_REF_PARENT = 1
+        const val PROPERTY = 0x54
+        const val BOOLEAN = 0x02
 
         val TWO = Fixed(2)
         val FOUR = Fixed(4)

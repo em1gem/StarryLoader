@@ -19,4 +19,7 @@ public sealed class StarryInfoAttribute : Attribute
     public string Version { get; }
 
     public string Author { get; }
+
+    /// <summary>True if the mod should stay off after the player adds it, until they turn it on.</summary>
+    public bool OffByDefault { get; set; }
 }

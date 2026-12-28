@@ -3,6 +3,7 @@ package starry.patcher
 import java.util.zip.ZipInputStream
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class ModFileTest {
@@ -15,6 +16,7 @@ class ModFileTest {
         val info = ModFile.read(mod)
 
         assertEquals(listOf("HelloStarry", "Hello Starry", "1.0.0", "StarryLoader"), listOf(info.id, info.name, info.version, info.author))
+        assertTrue(info.offByDefault)
     }
 
     @Test

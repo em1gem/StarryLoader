@@ -62,7 +62,8 @@ class CopyChannel private constructor(private val context: Context, game: Instal
         val name = info.id + ".dll"
         send(name, dll.inputStream())
         call("finishMod", name, Bundle().apply { putString("replaces", replaces?.file) })
-        setEnabled(InstalledMod(name, info, enabled = true, failed = false), true)
+        val on = replaces?.enabled ?: !info.offByDefault
+        setEnabled(InstalledMod(name, info, on, failed = false), on)
     }
 
     fun updateLoader() {

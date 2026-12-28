@@ -2,7 +2,7 @@ using HarmonyLib;
 using StarryLoader;
 using UnityEngine;
 
-[assembly: StarryInfo(typeof(HelloStarry.Main), "Hello Starry", "1.0.0", "StarryLoader")]
+[assembly: StarryInfo(typeof(HelloStarry.Main), "Hello Starry", "1.0.0", "StarryLoader", OffByDefault = true)]
 
 namespace HelloStarry;
 
