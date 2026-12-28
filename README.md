@@ -5,7 +5,7 @@ A mod loader for the Android version of Fractal Space. The app makes a modded co
 This is an unofficial fan project. It comes with no part of the game: you need your own copy from Google Play.
 
 - **Players:** [Install StarryLoader](docs/install.md)
-- **Modders:** [Make a mod](docs/from-melonloader.md) and [find classes in the game](docs/finding-classes.md)
+- **Modders:** [Make a mod](docs/from-melonloader.md), [find classes in the game](docs/finding-classes.md) and [add pages to its menu](docs/game-helpers.md)
 - [Privacy](docs/privacy.md)
 - [Licences](docs/licences.md)
 

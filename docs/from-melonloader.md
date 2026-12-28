@@ -55,7 +55,7 @@ After a game update, run `setup` again and rebuild your mods.
 
 ## What is different on Android
 
-- **No keyboard.** Use `StarryButtons.Add` and `AddToggle` for buttons on the screen. In levels, `GUI.Button` and `Input.GetMouseButton` don't react to fingers; `Input.GetTouch` does.
+- **No keyboard.** Use `StarryButtons.Add` and `AddToggle` for buttons on the screen. For pages in the game's own menu, see [Menus and game helpers](game-helpers.md). In levels, `GUI.Button` and `Input.GetMouseButton` don't react to fingers; `Input.GetTouch` does.
 - **Save in `OnPause`.** Android can end a game in the background without telling it. Settings are saved for you.
 - **Only the game's own functions can be patched.** Transpilers and patches on .NET methods are refused with an error in the log.
 - **Unity functions that the game doesn't use may be missing.** They are stripped from the build.

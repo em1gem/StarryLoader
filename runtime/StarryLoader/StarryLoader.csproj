@@ -10,7 +10,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <NoWarn>$(NoWarn);CS1573;CS1591</NoWarn>
     <Deterministic>true</Deterministic>
     <PathMap>$(MSBuildProjectDirectory)=/StarryLoader</PathMap>
   </PropertyGroup>
@@ -22,6 +22,7 @@
     <PackageReference Include="MonoMod.RuntimeDetour" Version="25.3.6" />
     <ProjectReference Include="../../third_party/Il2CppInterop/Il2CppInterop.Runtime/Il2CppInterop.Runtime.csproj" />
     <ProjectReference Include="../UnityStubs/UnityStubs.csproj" Private="false" />
+    <ProjectReference Include="../GameStubs/GameStubs.csproj" Private="false" />
     <Reference Include="../../third_party/Il2CppInterop/Il2CppInterop.Runtime/Libs/Il2Cppmscorlib.dll" Private="false" />
   </ItemGroup>
 

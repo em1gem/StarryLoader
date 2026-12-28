@@ -36,8 +36,8 @@
     </PropertyGroup>
     <ItemGroup>
       <FrameworkFile Include="$(RuntimePack)lib/net10.0/*.dll" />
-      <!-- Il2CppInterop only uses TerraFX on Windows. The Unity and Il2Cpp ones come from the game. -->
-      <LoaderFile Include="$(OutputPath)*.dll" Exclude="$(OutputPath)TerraFX.*.dll;$(OutputPath)UnityEngine.*.dll;$(OutputPath)Il2Cppmscorlib.dll" />
+      <!-- Il2CppInterop only uses TerraFX on Windows. The game's, Unity's and Il2Cpp's come from the player's game. -->
+      <LoaderFile Include="$(OutputPath)*.dll" Exclude="$(OutputPath)TerraFX.*.dll;$(OutputPath)UnityEngine.*.dll;$(OutputPath)Assembly-CSharp.dll;$(OutputPath)Il2Cppmscorlib.dll" />
       <!-- libmscordaccore and libmscordbi only serve debuggers. -->
       <NativeFile Include="$(RuntimePack)native/*.so;$(RuntimePack)native/*.dex;$(RuntimePack)native/*.jar" Exclude="$(RuntimePack)native/libmscor*.so" />
     </ItemGroup>

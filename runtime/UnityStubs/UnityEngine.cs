@@ -6,6 +6,10 @@ namespace UnityEngine
         public string name { get => throw null!; set => throw null!; }
         public HideFlags hideFlags { set => throw null!; }
         public static void DontDestroyOnLoad(Object target) => throw null!;
+        public static void Destroy(Object obj) => throw null!;
+        public static void DestroyImmediate(Object obj) => throw null!;
+        public static T Instantiate<T>(T original, Transform parent, bool worldPositionStays) where T : Object => throw null!;
+        public static Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppArrayBase<T> FindObjectsByType<T>(FindObjectsInactive findObjectsInactive, FindObjectsSortMode sortMode) where T : Object => throw null!;
         public static bool operator ==(Object? x, Object? y) => throw null!;
         public static bool operator !=(Object? x, Object? y) => throw null!;
         public override bool Equals(object? other) => throw null!;
@@ -17,14 +21,20 @@ namespace UnityEngine
         public GameObject(IntPtr pointer) : base(pointer) => throw null!;
         public GameObject(string name) : base(IntPtr.Zero) => throw null!;
         public int layer { set => throw null!; }
+        public bool activeSelf => throw null!;
         public Transform transform => throw null!;
         public void SetActive(bool value) => throw null!;
+        public T GetComponent<T>() => throw null!;
+        public T GetComponentInChildren<T>(bool includeInactive) => throw null!;
+        public Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppArrayBase<T> GetComponentsInChildren<T>(bool includeInactive) => throw null!;
         public T AddComponent<T>() where T : Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase => throw null!;
     }
 
     public class Component : Object
     {
         public Component(IntPtr pointer) : base(pointer) => throw null!;
+        public GameObject gameObject => throw null!;
+        public Transform transform => throw null!;
     }
 
     public class Behaviour : Component
@@ -59,9 +69,13 @@ namespace UnityEngine
     public class Transform : Component
     {
         public Transform(IntPtr pointer) : base(pointer) => throw null!;
-        public Vector3 localPosition { set => throw null!; }
+        public Vector3 localPosition { get => throw null!; set => throw null!; }
         public Quaternion localRotation { set => throw null!; }
         public Vector3 localScale { set => throw null!; }
+        public int childCount => throw null!;
+        public Transform parent => throw null!;
+        public Transform GetChild(int index) => throw null!;
+        public Transform Find(string n) => throw null!;
         public void SetParent(Transform parent, bool worldPositionStays) => throw null!;
     }
 
@@ -185,6 +199,29 @@ namespace UnityEngine
     public struct Bounds
     {
         public Bounds(Vector3 center, Vector3 size) => throw null!;
+    }
+
+    public class RenderSettings : Object
+    {
+        public RenderSettings(IntPtr pointer) : base(pointer) => throw null!;
+        public static Material skybox { get => throw null!; set => throw null!; }
+    }
+
+    public class DynamicGI : Il2CppSystem.Object
+    {
+        public DynamicGI(IntPtr pointer) : base(pointer) => throw null!;
+        public static void UpdateEnvironment() => throw null!;
+    }
+
+    public enum FindObjectsInactive
+    {
+        Exclude,
+        Include,
+    }
+
+    public enum FindObjectsSortMode
+    {
+        None,
     }
 
     public enum HideFlags

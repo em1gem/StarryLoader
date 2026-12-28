@@ -41,6 +41,9 @@ internal sealed class LoadedMod
     /// <summary>Why the mod turned itself off, if it did.</summary>
     public string? StopReason { get; private set; }
 
+    /// <summary>What to undo once the mod is disabled.</summary>
+    public List<Action> CleanUps { get; } = new();
+
     /// <summary>Runs one callback. Exceptions are logged and never reach the game.</summary>
     public void Run(string callback, Action<StarryMod> action, bool mustSucceed = false)
     {

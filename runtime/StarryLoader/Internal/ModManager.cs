@@ -143,6 +143,7 @@ internal sealed class ModManager
             RemovePatches(mod.Mod.HarmonyInstance);
             ScreenButtons.RemoveOf(mod);
             NativeHooks.DetachOf(mod);
+            mod.CleanUps.ForEach(cleanUp => cleanUp());
             try
             {
                 mod.Mod.OnDeinitializeMod();
