@@ -121,4 +121,22 @@ public sealed class MenuTest : IDisposable
         Assert.Equal("1.2.3 by Tester", (string)Mod["detail"]!);
         Assert.False((bool)Mod["enabled"]!);
     }
+
+    [Fact]
+    public void ShowsTheLimitWhenAValueIsTooHigh()
+    {
+        CreateEntry(3).Validator = new ValueRange<int>(1, 10);
+        Set("50");
+
+        Assert.Equal("10", (string)Mod["settings"]![0]!["value"]!);
+    }
+
+    [Fact]
+    public void LeavesOutHiddenSettings()
+    {
+        CreateEntry(3).IsHidden = true;
+        Send("""{"action":"refresh"}""");
+
+        Assert.Empty(Mod["settings"]!.AsArray());
+    }
 }

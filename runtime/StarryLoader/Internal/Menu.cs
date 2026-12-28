@@ -102,7 +102,8 @@ internal static class Menu
             }
         }
         StarryPreferences.Save();
-        return true;
+        // The mod may have limited the value.
+        return Equals(entry.BoxedValue, value);
     }
 
     internal static JsonObject Describe()
@@ -143,7 +144,7 @@ internal static class Menu
     };
 
     private static JsonArray Settings(IEnumerable<PreferenceCategory> categories) =>
-        ToJson(categories.SelectMany(category => category.Entries.Select(entry => new JsonObject
+        ToJson(categories.SelectMany(category => category.Entries.Where(entry => !entry.IsHidden).Select(entry => new JsonObject
         {
             ["category"] = category.Identifier,
             ["entry"] = entry.Identifier,

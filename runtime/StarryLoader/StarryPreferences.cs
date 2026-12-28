@@ -1,5 +1,3 @@
-using System.Text.Json;
-using System.Text.Json.Nodes;
 using StarryLoader.Internal;
 
 namespace StarryLoader;
@@ -10,12 +8,11 @@ namespace StarryLoader;
 /// </summary>
 public static class StarryPreferences
 {
-    private static readonly JsonSerializerOptions Format = new() { WriteIndented = true };
     private static readonly Dictionary<string, PreferenceCategory> AllCategories = new();
+    private static readonly Dictionary<string, PreferencesFile> Files = new();
 
-    // Everything in the file, including the settings of mods that aren't loaded right now.
-    private static JsonObject _stored = new();
     private static string? _path;
+    private static bool _saving;
 
     public static IReadOnlyCollection<PreferenceCategory> Categories => AllCategories.Values;
 
@@ -24,7 +21,7 @@ public static class StarryPreferences
     {
         if (!AllCategories.TryGetValue(identifier, out var category))
         {
-            category = new PreferenceCategory(identifier, displayName ?? identifier);
+            category = new PreferenceCategory(identifier, displayName ?? identifier, _path == null ? null : FileAt(_path));
             AllCategories.Add(identifier, category);
         }
         return category;
@@ -36,47 +33,46 @@ public static class StarryPreferences
 
     public static void Save()
     {
-        if (_path == null)
+        // A mod may save again in OnPreferencesSaved.
+        if (_saving)
         {
             return;
         }
-        foreach (var category in AllCategories.Values)
+        _saving = true;
+        try
         {
-            if (_stored[category.Identifier] is not JsonObject values)
+            foreach (var category in AllCategories.Values)
             {
-                _stored[category.Identifier] = values = new JsonObject();
+                category.Store();
             }
-            foreach (var entry in category.Entries)
+            foreach (var file in Files.Values)
             {
-                values[entry.Identifier] = entry.ToJson();
+                file.Save();
             }
+            ModManager.Current?.Run(nameof(StarryMod.OnPreferencesSaved), static mod => mod.OnPreferencesSaved());
         }
-        // Android can end the game at any moment, so the old file stays until the new one is complete.
-        Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
-        File.WriteAllText(_path + ".new", _stored.ToJsonString(Format));
-        File.Move(_path + ".new", _path, overwrite: true);
+        finally
+        {
+            _saving = false;
+        }
     }
 
     internal static void Load(string path)
     {
         _path = path;
-        _stored = new JsonObject();
         AllCategories.Clear();
-        if (!File.Exists(path))
-        {
-            return;
-        }
-        try
-        {
-            _stored = JsonNode.Parse(File.ReadAllText(path)) as JsonObject ?? throw new JsonException("Expected { at the start.");
-        }
-        catch (JsonException e)
-        {
-            File.Move(path, path + ".broken", overwrite: true);
-            StarryLogger.Write(LogLevel.Error, "StarryLoader",
-                $"Preferences.json can't be read, so all settings start again. The old file is now Preferences.json.broken. {e.Message}");
-        }
+        Files.Clear();
+        FileAt(path);
     }
 
-    internal static JsonNode? Stored(string category, string entry) => (_stored[category] as JsonObject)?[entry];
+    internal static PreferencesFile FileAt(string path)
+    {
+        path = Path.GetFullPath(path);
+        if (!Files.TryGetValue(path, out var file))
+        {
+            file = new PreferencesFile(path);
+            Files.Add(path, file);
+        }
+        return file;
+    }
 }

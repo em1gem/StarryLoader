@@ -44,6 +44,7 @@ After a game update, run `setup` again and rebuild your mods.
 | `Melon<Core>.Instance` | `Starry<Main>.Instance` |
 | `MelonCoroutines` | `StarryCoroutines` |
 | `MelonPreferences`, `MelonPreferences_Entry<T>` | `StarryPreferences`, `Entry<T>` |
+| `is_hidden`, `ValueRange<T>` in `CreateEntry` | `entry.IsHidden = true`, `entry.Validator = new ValueRange<int>(1, 10)` |
 | `MelonEnvironment` | `StarryEnvironment` |
 | `Il2CppAssetBundleManager` | `StarryBundle` (see below) |
 | `[RegisterTypeInIl2Cpp]` | same, with `using StarryLoader;` |

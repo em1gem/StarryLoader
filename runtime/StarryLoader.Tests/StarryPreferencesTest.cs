@@ -66,4 +66,61 @@ public sealed class StarryPreferencesTest : IDisposable
 
         Assert.Equal(new[] { (1, 2) }, changes);
     }
+
+    [Fact]
+    public void KeepsValuesInRange()
+    {
+        var entry = StarryPreferences.CreateCategory("mod").CreateEntry("count", 50);
+        entry.Validator = new ValueRange<int>(1, 10);
+        Assert.Equal(10, entry.Value);
+
+        entry.Value = -3;
+        Assert.Equal(1, entry.Value);
+    }
+
+    [Fact]
+    public void GoesBackToTheDefault()
+    {
+        var entry = StarryPreferences.CreateCategory("mod").CreateEntry("count", 5);
+        entry.Value = 6;
+        entry.ResetToDefault();
+
+        Assert.Equal(5, entry.Value);
+    }
+
+    [Fact]
+    public void KeepsACategoryInItsOwnFile()
+    {
+        StarryEnvironment.BaseDirectory = _directory;
+        PreferenceCategory Create()
+        {
+            var category = StarryPreferences.CreateCategory("mod");
+            category.SetFilePath("Mod.json");
+            return category;
+        }
+
+        Create().CreateEntry("count", 1).Value = 2;
+        StarryPreferences.Save();
+        StarryPreferences.Load(FilePath);
+
+        Assert.Equal(2, Create().CreateEntry("count", 1).Value);
+        Assert.DoesNotContain("count", File.ReadAllText(FilePath));
+        Assert.Contains("count", File.ReadAllText(Path.Combine(_directory, "UserData", "Mod.json")));
+    }
+
+    [Fact]
+    public void MovesAValueToItsNewName()
+    {
+        StarryPreferences.CreateCategory("mod").CreateEntry("old", 1).Value = 2;
+        StarryPreferences.Save();
+        StarryPreferences.Load(FilePath);
+        var category = StarryPreferences.CreateCategory("mod");
+        category.RenameEntry("old", "new");
+        Assert.Equal(2, category.CreateEntry("new", 1).Value);
+
+        category.DeleteEntry("new");
+        StarryPreferences.Save();
+        Assert.False(category.HasEntry("new"));
+        Assert.DoesNotContain("new", File.ReadAllText(FilePath));
+    }
 }
