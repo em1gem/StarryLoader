@@ -1,0 +1,37 @@
+package starry.patcher
+
+import java.util.zip.ZipInputStream
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Test
+
+class ModFileTest {
+
+    // examples/HelloStarry, built.
+    private val mod = javaClass.getResourceAsStream("HelloStarry.dll")!!.use { it.readBytes() }
+
+    @Test
+    fun `reads what a mod says about itself`() {
+        val info = ModFile.read(mod)
+
+        assertEquals(listOf("HelloStarry", "Hello Starry", "1.0.0", "StarryLoader"), listOf(info.id, info.name, info.version, info.author))
+    }
+
+    @Test
+    fun `refuses an assembly that is no mod`() {
+        val libraries = ZipInputStream(Bootstrap.managedFiles().inputStream()).use { zip ->
+            generateSequence { zip.nextEntry }.filter { it.name.endsWith(".dll") }.map { zip.readBytes() }.toList()
+        }
+
+        // Every assembly in the bundle, large and small, to try all the table layouts.
+        libraries.forEach { assertThrows(PatchException::class.java) { ModFile.read(it) } }
+    }
+
+    @Test
+    fun `refuses damaged and unrelated files`() {
+        for (length in 0..mod.size / 2 step 97) {
+            assertThrows(PatchException::class.java) { ModFile.read(mod.copyOf(length)) }
+        }
+        assertThrows(PatchException::class.java) { ModFile.read("Not a DLL".repeat(100).toByteArray()) }
+    }
+}
