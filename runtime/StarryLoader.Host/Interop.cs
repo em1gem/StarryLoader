@@ -1,6 +1,5 @@
 using System.Runtime.Loader;
 using AssetRipper.Primitives;
-using HarmonyLib;
 using HarmonyLib.Public.Patching;
 using Il2CppInterop.Common;
 using Il2CppInterop.HarmonySupport;
@@ -28,16 +27,7 @@ internal static class Interop
             .AddLogger(new InteropLogger())
             .AddHarmonySupport()
             .Start();
-        PatchManager.ResolvePatcher += RefuseOtherMethods;
-        AndroidLog.Info("[interop] ready");
-    }
-
-    private static void RefuseOtherMethods(object? sender, PatchManager.PatcherResolverEventArgs args)
-    {
-        if (args.MethodPatcher == null)
-        {
-            throw new NotSupportedException(
-                $"{args.Original.FullDescription()} can't be patched on Android. Only the game's own functions can.");
-        }
+        PatchManager.ResolvePatcher += SafePatcher.Resolve;
+        StarryLogger.Write(StarryLoader.Internal.LogLevel.Info, "interop", "ready");
     }
 }

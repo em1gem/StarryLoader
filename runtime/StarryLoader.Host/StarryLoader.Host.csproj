@@ -22,10 +22,9 @@
     <!-- MonoMod before version 25 crashes .NET 10. -->
     <PackageReference Include="HarmonyX" Version="2.16.1" />
     <PackageReference Include="MonoMod.RuntimeDetour" Version="25.3.6" />
-    <ProjectReference Include="../../third_party/Il2CppInterop/Il2CppInterop.HarmonySupport/Il2CppInterop.HarmonySupport.csproj"
-                      AdditionalProperties="GeneratePackageOnBuild=false;DebugType=none" />
-    <ProjectReference Include="../../third_party/Il2CppInterop/Il2CppInterop.Runtime/Il2CppInterop.Runtime.csproj"
-                      AdditionalProperties="GeneratePackageOnBuild=false;DebugType=none" />
+    <ProjectReference Include="../StarryLoader/StarryLoader.csproj" />
+    <ProjectReference Include="../../third_party/Il2CppInterop/Il2CppInterop.HarmonySupport/Il2CppInterop.HarmonySupport.csproj" />
+    <ProjectReference Include="../../third_party/Il2CppInterop/Il2CppInterop.Runtime/Il2CppInterop.Runtime.csproj" />
   </ItemGroup>
 
   <!-- Collects what the patcher puts into copies: one zip of assemblies, and the runtime's native files. -->
@@ -37,8 +36,8 @@
     </PropertyGroup>
     <ItemGroup>
       <FrameworkFile Include="$(RuntimePack)lib/net10.0/*.dll" />
-      <!-- Il2CppInterop only uses TerraFX on Windows. -->
-      <LoaderFile Include="$(OutputPath)*.dll" Exclude="$(OutputPath)TerraFX.*.dll" />
+      <!-- Il2CppInterop only uses TerraFX on Windows. The Unity and Il2Cpp ones come from the game. -->
+      <LoaderFile Include="$(OutputPath)*.dll" Exclude="$(OutputPath)TerraFX.*.dll;$(OutputPath)UnityEngine.*.dll;$(OutputPath)Il2Cppmscorlib.dll" />
       <!-- libmscordaccore and libmscordbi only serve debuggers. -->
       <NativeFile Include="$(RuntimePack)native/*.so;$(RuntimePack)native/*.dex" Exclude="$(RuntimePack)native/libmscor*.so" />
     </ItemGroup>

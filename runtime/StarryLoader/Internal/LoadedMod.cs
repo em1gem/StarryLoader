@@ -1,0 +1,60 @@
+using System.Reflection;
+using HarmonyLib;
+
+namespace StarryLoader.Internal;
+
+internal sealed class LoadedMod
+{
+    // One bad frame, for example during a scene change, shouldn't cost the player the mod.
+    private const int MaxErrors = 10;
+
+    private int _errors;
+
+    public LoadedMod(StarryMod mod, StarryInfoAttribute info, Assembly assembly)
+    {
+        Mod = mod;
+        Info = info;
+        Assembly = assembly;
+        mod.Info = info;
+        mod.LoggerInstance = new StarryLogger.Instance(info.Name);
+        mod.HarmonyInstance = new Harmony($"{assembly.GetName().Name}:{info.Name}");
+    }
+
+    public StarryMod Mod { get; }
+
+    public StarryInfoAttribute Info { get; }
+
+    public Assembly Assembly { get; }
+
+    /// <summary>False once the mod is disabled, or about to be.</summary>
+    public bool IsRunning { get; private set; } = true;
+
+    /// <summary>Runs one callback. Exceptions are logged and never reach the game.</summary>
+    public void Run(string callback, Action<StarryMod> action, bool mustSucceed = false)
+    {
+        if (!IsRunning)
+        {
+            return;
+        }
+        try
+        {
+            action(Mod);
+        }
+        catch (Exception e)
+        {
+            ReportError($"{callback} failed: {e}", mustSucceed);
+        }
+    }
+
+    public void ReportError(string message, bool disable = false)
+    {
+        Mod.LoggerInstance.Error(message);
+        if (!IsRunning || (Interlocked.Increment(ref _errors) < MaxErrors && !disable))
+        {
+            return;
+        }
+        IsRunning = false;
+        StarryLogger.Write(LogLevel.Error, "StarryLoader",
+            $"{Info.Name} is disabled until the game restarts, because {(disable ? "it could not start" : "it keeps failing")}.");
+    }
+}

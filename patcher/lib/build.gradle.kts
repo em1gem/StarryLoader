@@ -27,9 +27,17 @@ tasks.test {
 
 val buildHost = tasks.register<Exec>("buildHost") {
     val project = rootProject.file("runtime/StarryLoader.Host")
-    inputs.files(fileTree(project) { exclude("bin", "obj") })
+    inputs.files(listOf("runtime", "third_party/Il2CppInterop").map { folder ->
+        rootProject.fileTree(folder) {
+            include("**/*.cs", "**/*.csproj", "**/*.props")
+            exclude("**/bin", "**/obj", "StarryLoader.Tests")
+        }
+    })
     outputs.dir(project.resolve("bin/bundle"))
-    commandLine("dotnet", "build", project.path, "-c", "Release", "--nologo")
+    // Without debug information, which would contain the paths of the PC that built it.
+    commandLine(
+        "dotnet", "build", project.path, "-c", "Release", "--nologo", "-p:GeneratePackageOnBuild=false", "-p:DebugType=none",
+    )
 }
 
 // Everything a copy carries: the bootstrap module's code, and .NET with the managed host.

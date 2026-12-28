@@ -39,4 +39,6 @@ app has to include the LGPL-3.0 and GPL-3.0 texts.
 |---|---|
 | Gradle and its wrapper, Android Gradle Plugin | Apache-2.0 |
 | JUnit | EPL-2.0 |
+| xUnit.net | Apache-2.0 |
+| Microsoft.NET.Test.Sdk | MIT |
 | .NET SDK | MIT |

@@ -16,15 +16,13 @@ internal sealed class InteropLogger : ILogger
         {
             return;
         }
-        var message = $"[interop] {formatter(state, exception)}{(exception == null ? "" : $"\n{exception}")}";
-        if (level >= LogLevel.Warning)
+        var starryLevel = level switch
         {
-            AndroidLog.Error(message);
-        }
-        else
-        {
-            AndroidLog.Info(message);
-        }
+            LogLevel.Information => Internal.LogLevel.Info,
+            LogLevel.Warning => Internal.LogLevel.Warning,
+            _ => Internal.LogLevel.Error,
+        };
+        StarryLogger.Write(starryLevel, "interop", $"{formatter(state, exception)}{(exception == null ? "" : $"\n{exception}")}");
     }
 
     private sealed class NoScope : IDisposable

@@ -17,7 +17,6 @@ internal sealed partial class NativeHook : IDetour
 
     public NativeHook(nint target, Delegate replacement)
     {
-        Arm64Code.EnsureHookable(target);
         Target = target;
         _replacement = replacement;
         Detour = Marshal.GetFunctionPointerForDelegate(replacement);
