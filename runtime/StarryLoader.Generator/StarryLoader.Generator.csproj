@@ -1,7 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
+    <!-- A program on the PC. The app loads the same file as a library. -->
+    <OutputType>Exe</OutputType>
+    <UseAppHost>false</UseAppHost>
     <TargetFramework>net9.0</TargetFramework>
+    <RollForward>Major</RollForward>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>

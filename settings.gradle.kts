@@ -14,4 +14,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "StarryLoader"
-include(":bootstrap", ":patcher:lib", ":patcher:cli", ":installer")
+include(":bootstrap", ":patcher:lib", ":patcher:cli", ":installer", ":modkit")

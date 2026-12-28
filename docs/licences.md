@@ -4,7 +4,7 @@ StarryLoader is licensed under [Apache-2.0](../LICENSE).
 
 It is unofficial. Fractal Space belongs to Haze Games, and nothing from the game is included here.
 
-## In the installer app and the copies it makes
+## In the installer app, the mod kit and the copies they make
 
 | Component | Version | Licence |
 |---|---|---|

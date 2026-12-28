@@ -1,0 +1,23 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "StarryLoader",
+  "classifications": ["Games", "Android"],
+  "identity": "StarryLoader.Mod",
+  "name": "StarryLoader Mod",
+  "description": "A mod for Fractal Space on Android",
+  "shortName": "starrymod",
+  "tags": { "language": "C#", "type": "project" },
+  "sourceName": "MyStarryMod",
+  "preferNameDirectory": true,
+  "primaryOutputs": [{ "path": "MyStarryMod.csproj" }],
+  "symbols": {
+    "modAuthor": {
+      "type": "parameter",
+      "datatype": "string",
+      "displayName": "Author",
+      "description": "Your name, as players see it",
+      "defaultValue": "Your name",
+      "replaces": "MOD_AUTHOR"
+    }
+  }
+}

@@ -9,9 +9,9 @@ import android.os.IBinder
 import java.io.File
 import java.io.InputStream
 import java.util.concurrent.TimeUnit
-import java.util.zip.ZipFile
 import java.util.zip.ZipInputStream
 import starry.patcher.Bootstrap
+import starry.patcher.GameCode
 import starry.patcher.sha256Hex
 
 /** Makes the assemblies that mods need from the game on this phone. [workDir] is only used while this runs. */
@@ -43,24 +43,7 @@ class AssemblyGenerator(private val context: Context, private val game: Installe
     }
 
     private fun prepare() {
-        val inputs = mapOf(
-            "lib/arm64-v8a/libil2cpp.so" to "libil2cpp.so",
-            "assets/bin/Data/Managed/Metadata/global-metadata.dat" to "global-metadata.dat",
-        ).toMutableMap()
-        workDir.mkdirs()
-        for (apk in game.apks) {
-            ZipFile(apk).use { zip ->
-                inputs.entries.removeAll { (path, name) ->
-                    val entry = zip.getEntry(path) ?: return@removeAll false
-                    zip.getInputStream(entry).use { input ->
-                        File(workDir, name).outputStream().use { input.copyTo(it) }
-                    }
-                    true
-                }
-            }
-        }
-        check(inputs.isEmpty()) { "The game has no ${inputs.keys}" }
-        File(workDir, "unity-version").writeText(game.edition.unityVersion)
+        GameCode.extract(game.apks, game.edition, workDir)
         val managed = File(workDir, "managed").apply { mkdirs() }
         unzip(Bootstrap.managedFiles().inputStream(), managed)
         // Last, because its versions of shared libraries are the ones the generator was built with.

@@ -1,15 +1,19 @@
 namespace StarryLoader.Generator;
 
-/// <summary>Tells the app how far the work is. The app reads the last line of the file.</summary>
+/// <summary>Tells the app or the PC script how far the work is, in lines of a kind and a text.</summary>
 internal sealed class Report : IDisposable
 {
-    private readonly StreamWriter _writer;
+    private readonly TextWriter _writer;
 
-    public Report(string path) => _writer = new StreamWriter(path) { AutoFlush = true };
+    public Report(TextWriter writer) => _writer = writer;
 
     public void Progress(int percent) => Write("progress", percent.ToString());
 
-    public void Write(string kind, string text) => _writer.WriteLine($"{kind} {text}");
+    public void Write(string kind, string text)
+    {
+        _writer.WriteLine($"{kind} {text}");
+        _writer.Flush();
+    }
 
     public void Dispose() => _writer.Dispose();
 }

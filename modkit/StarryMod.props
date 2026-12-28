@@ -1,0 +1,26 @@
+<Project>
+
+  <!-- What every StarryLoader mod needs. starry.ps1 setup makes the file that imports this one. -->
+  <PropertyGroup>
+    <!-- From net7.0 on, "new WaitForSeconds(1)" compiles to the constructor for a memory address. -->
+    <TargetFramework>net6.0</TargetFramework>
+    <CheckEolTargetFramework>false</CheckEolTargetFramework>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <!-- Line numbers in the log, without the folders of the PC that built the mod. -->
+    <DebugType>embedded</DebugType>
+    <PathMap>$(MSBuildProjectDirectory)=/$(MSBuildProjectName)</PathMap>
+    <StarryKit>$(MSBuildThisFileDirectory)</StarryKit>
+    <GameAssemblies>$(StarryHome)$(GameEdition)\assemblies\</GameAssemblies>
+  </PropertyGroup>
+
+  <!-- They are already on the phone, so none of them is copied next to the mod. -->
+  <ItemGroup>
+    <Reference Include="$(StarryKit)loader\*.dll" Private="false" />
+    <Reference Include="$(GameAssemblies)*.dll" Private="false" />
+  </ItemGroup>
+
+</Project>

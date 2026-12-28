@@ -3,21 +3,23 @@ package starry.patcher.cli
 import java.io.File
 import kotlin.system.exitProcess
 import starry.patcher.CopyKind
+import starry.patcher.GameCode
 import starry.patcher.GamePatcher
 import starry.patcher.PatchException
 import starry.patcher.SigningKey
 
-private const val USAGE = "Usage: patcher <folder with the game's APKs> <output folder> <key file>"
+private const val USAGE = """Usage: patcher <folder with the game's APKs> <output folder> <key file> [folder for the generator's input]"""
 
 // The key only signs development copies on this PC. File permissions protect it, not this password.
 private val KEY_PASSWORD = "starry".toCharArray()
 
 fun main(args: Array<String>) {
-    if (args.size != 3) {
+    if (args.size !in 3..4) {
         System.err.println(USAGE)
         exitProcess(2)
     }
-    val (input, output, keyFile) = args.map(::File)
+    val files = args.map(::File)
+    val (input, output, keyFile) = files
     try {
         val apks = input.listFiles { file -> file.extension == "apk" }.orEmpty().sortedBy { it.name }
         val base = apks.find { it.name == "base.apk" } ?: throw PatchException("No base.apk found in $input.")
@@ -27,6 +29,7 @@ fun main(args: Array<String>) {
             println("Checking ${apk.name}")
             patcher.check(apk)
         }
+        files.getOrNull(3)?.let { GameCode.extract(apks, edition, it) }
         apks.forEach { apk ->
             println("Patching ${apk.name}")
             patcher.patch(apk, File(output, apk.name))

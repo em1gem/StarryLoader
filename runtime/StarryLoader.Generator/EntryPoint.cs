@@ -20,7 +20,15 @@ public static class EntryPoint
     public static int Start()
     {
         var directory = (string)AppContext.GetData("StarryLoader.DataDirectory")!;
-        using var report = new Report(Path.Combine(directory, "report"));
+        return Run(directory, new StreamWriter(Path.Combine(directory, "report")));
+    }
+
+    /// <summary>For the PC. The only argument is the folder with the game's files.</summary>
+    public static int Main(string[] args) => Run(args[0], Console.Out);
+
+    private static int Run(string directory, TextWriter output)
+    {
+        using var report = new Report(output);
         try
         {
             Generate(directory, report);
@@ -34,7 +42,7 @@ public static class EntryPoint
         }
     }
 
-    internal static void Generate(string directory, Report report)
+    private static void Generate(string directory, Report report)
     {
         var library = Path.Combine(directory, "libil2cpp.so");
         var metadata = Path.Combine(directory, "global-metadata.dat");

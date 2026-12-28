@@ -1,0 +1,9 @@
+{
+  "profiles": {
+    "Phone": {
+      "commandName": "Executable",
+      "executablePath": "powershell",
+      "commandLineArgs": "-NoExit -ExecutionPolicy Bypass -File \"$(StarryKit)starry.ps1\" deploy \"$(MSBuildProjectFullPath)\""
+    }
+  }
+}
