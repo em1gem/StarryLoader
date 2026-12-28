@@ -60,7 +60,8 @@ After a game update, run `setup` again and rebuild your mods.
 - **Only the game's own functions can be patched.** Transpilers and patches on .NET methods are refused with an error in the log.
 - **Unity functions that the game doesn't use may be missing.** They are stripped from the build.
 - **Keep the project on `net6.0`.** With a newer target, `new WaitForSeconds(1)` picks the wrong constructor and crashes the game.
-- **The mobile game isn't the PC game.** Classes and scenes can differ, see [Finding classes](finding-classes.md). The Free and HD editions differ too: build for the other one with `-Edition Free` or `-Edition HD`.
+- **The mobile game isn't the PC game.** Classes and scenes can differ, see [Finding classes](finding-classes.md).
+- **One DLL normally works in both editions.** Try it in each with `-Edition Free` and `-Edition HD`. You only need two builds if the mod uses something that one edition lacks.
 - **There are no plugins.** Use `OnEarlyInitializeMod` with a low `StarryPriority` for what has to run before other mods.
 
 A mod that fails ten times is turned off until the game restarts. If the game doesn't start any more, the command `safe` starts it once without mods.
