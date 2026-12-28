@@ -43,9 +43,20 @@ final class ModMenu implements Application.ActivityLifecycleCallbacks {
 
     /** Called by the managed code, on its own thread. */
     static void show(String content) {
+        JSONObject message;
+        try {
+            message = new JSONObject(content);
+            if (message.has("sound")) {
+                // Waiting for the main thread would make the sound late.
+                Sounds.handle(message.getJSONObject("sound"));
+                return;
+            }
+        } catch (JSONException e) {
+            Log.e(TAG, "[menu] unreadable content", e);
+            return;
+        }
         MAIN_THREAD.post(() -> {
             try {
-                JSONObject message = new JSONObject(content);
                 if (message.has("buttons")) {
                     buttons = message.getJSONArray("buttons");
                     showButtons();
@@ -81,6 +92,7 @@ final class ModMenu implements Application.ActivityLifecycleCallbacks {
             }
         }
         current.setButtonHidden(MenuButtonSetting.isHidden(activity));
+        Sounds.resume();
     }
 
     @Override
@@ -101,6 +113,9 @@ final class ModMenu implements Application.ActivityLifecycleCallbacks {
 
     @Override
     public void onActivityPaused(Activity activity) {
+        if (owner == activity) {
+            Sounds.pause();
+        }
     }
 
     @Override

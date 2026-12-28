@@ -91,8 +91,19 @@ public override void OnSceneWasLoaded(int buildIndex, string sceneName)
 | Models | With bones, but without blend shapes. Turn Mesh Compression off |
 | Textures | Android formats as they are. The PC formats DXT1 and DXT5 are converted, to at most 1024 pixels. Other PC formats don't work |
 | Materials | With the game's own shader of the same name, or `Standard` if it has none |
-| Sounds, particles, animations, scripts, colliders | Left out, with a warning in the log |
+| Sounds, particles, animations, scripts, colliders | Left out, with a warning in the log. For sounds, see the end of this page |
 
 Bundles made for the PC work, but build them for Android if you can: that takes less memory and keeps textures sharp. Unity 2020 or newer is needed.
 
 In levels, `Camera.main` only draws layers 8 and 15. Put what the player holds on layer 15.
+
+## Sounds (from 0.2.0)
+
+The mobile game can't make AudioClips. Embed the sound as WAV, OGG or MP3, and let Android play it:
+
+```csharp
+_shot = StarrySound.LoadResource("shot.wav"); // In OnInitializeMod.
+_shot.Play(volume: 0.8f);
+```
+
+That is for effects of up to about five seconds. They sound the same everywhere in the level.
