@@ -1,9 +1,13 @@
-#include <android/log.h>
 #include <dlfcn.h>
 #include <dobby.h>
 #include <jni.h>
 
-#define LOG(priority, ...) __android_log_print(ANDROID_LOG_##priority, "StarryLoader", __VA_ARGS__)
+#include <future>
+#include <optional>
+#include <string>
+
+#include "dotnet.h"
+#include "log.h"
 
 namespace {
 
@@ -11,10 +15,20 @@ using Il2CppInit = int (*)(const char *domain_name);
 
 Il2CppInit original_il2cpp_init;
 
+struct Directories {
+    std::string managed;
+    std::string native;
+};
+
+std::promise<std::optional<Directories>> directories;
+
 int on_il2cpp_init(const char *domain_name) {
     LOG(INFO, "[il2cpp-init] starting, domain \"%s\"", domain_name);
     const int result = original_il2cpp_init(domain_name);
     LOG(INFO, "[il2cpp-init] finished, result %d", result);
+    if (const auto dirs = directories.get_future().get()) {
+        start_dotnet(dirs->managed, dirs->native);
+    }
     return result;
 }
 
@@ -39,10 +53,25 @@ void hook_il2cpp_init() {
     LOG(INFO, "[hook] il2cpp_init hooked");
 }
 
+std::string to_string(JNIEnv *env, jstring text) {
+    const char *chars = env->GetStringUTFChars(text, nullptr);
+    std::string result = chars;
+    env->ReleaseStringUTFChars(text, chars);
+    return result;
+}
+
 }  // namespace
 
-extern "C" JNIEXPORT jint JNI_OnLoad(JavaVM *, void *) {
-    LOG(INFO, "[bootstrap] native library loaded");
+extern "C" JNIEXPORT void JNICALL Java_starry_bootstrap_BootstrapProvider_hookEngine(JNIEnv *, jclass) {
     hook_il2cpp_init();
-    return JNI_VERSION_1_6;
+}
+
+extern "C" JNIEXPORT void JNICALL Java_starry_bootstrap_BootstrapProvider_setDirectories(JNIEnv *env, jclass,
+                                                                                          jstring managed,
+                                                                                          jstring native) {
+    if (managed == nullptr) {
+        directories.set_value(std::nullopt);
+    } else {
+        directories.set_value(Directories{to_string(env, managed), to_string(env, native)});
+    }
 }

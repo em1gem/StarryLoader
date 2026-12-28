@@ -42,7 +42,7 @@ class GamePatcher(private val edition: GameEdition, private val kind: CopyKind, 
                 StarIcon.apply(module, edition)
                 Bootstrap.addCode(module)
             }
-            Bootstrap.addLibrary(module)
+            Bootstrap.addLibraries(module)
             if (module.hasTableBlock()) {
                 // Libraries look resources up by the running package name, so the table has to match it.
                 module.tableBlock.getPackages(edition.packageName).asSequence().toList()

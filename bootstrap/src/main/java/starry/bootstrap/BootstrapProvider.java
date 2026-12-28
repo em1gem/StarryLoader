@@ -2,22 +2,49 @@ package starry.bootstrap;
 
 import android.content.ContentProvider;
 import android.content.ContentValues;
+import android.content.Context;
 import android.database.Cursor;
 import android.net.Uri;
 import android.util.Log;
+import java.io.IOException;
 
 /** Android creates providers before any activity, so this runs before Unity loads the game. */
 public final class BootstrapProvider extends ContentProvider {
 
+    private static final String TAG = "StarryLoader";
+
     @Override
     public boolean onCreate() {
         try {
+            // .NET's cryptography only works if Java loads its library.
+            System.loadLibrary("System.Security.Cryptography.Native.Android");
             System.loadLibrary("starry");
+            hookEngine();
         } catch (UnsatisfiedLinkError e) {
-            Log.e("StarryLoader", "[bootstrap] native library missing, starting without mods", e);
+            Log.e(TAG, "[bootstrap] native library missing, starting without mods", e);
+            return true;
         }
+        // Takes seconds on the first launch, too long for the main thread. The engine thread waits for it.
+        new Thread(this::unpack, "StarryUnpack").start();
         return true;
     }
+
+    private void unpack() {
+        Context context = getContext();
+        String managedDir = null;
+        try {
+            managedDir = ManagedFiles.unpack(context).getPath();
+            Log.i(TAG, "[bootstrap] .NET files ready");
+        } catch (IOException e) {
+            Log.e(TAG, "[bootstrap] .NET files could not be unpacked, starting without mods", e);
+        }
+        setDirectories(managedDir, context.getApplicationInfo().nativeLibraryDir);
+    }
+
+    private static native void hookEngine();
+
+    /** Must be called exactly once. A null managed directory means that .NET cannot start. */
+    private static native void setDirectories(String managedDir, String nativeDir);
 
     @Override
     public Cursor query(Uri uri, String[] projection, String selection, String[] args, String sortOrder) {

@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <DebugType>portable</DebugType>
+    <Deterministic>true</Deterministic>
+    <PathMap>$(MSBuildProjectDirectory)=/StarryLoader.Host</PathMap>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <RuntimePackVersion>10.0.16</RuntimePackVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageDownload Include="Microsoft.NETCore.App.Runtime.android-arm64" Version="[$(RuntimePackVersion)]" />
+  </ItemGroup>
+
+  <!-- Collects what the patcher puts into copies: one zip of assemblies, and the runtime's native files. -->
+  <Target Name="Bundle" AfterTargets="Build">
+    <PropertyGroup>
+      <RuntimePack>$(NuGetPackageRoot)microsoft.netcore.app.runtime.android-arm64/$(RuntimePackVersion)/runtimes/android-arm64/</RuntimePack>
+      <ManagedDir>$(IntermediateOutputPath)managed/</ManagedDir>
+      <BundleDir>$(MSBuildProjectDirectory)/bin/bundle/</BundleDir>
+    </PropertyGroup>
+    <ItemGroup>
+      <ManagedFile Include="$(RuntimePack)lib/net10.0/*.dll;$(TargetPath)" />
+      <!-- libmscordaccore and libmscordbi only serve debuggers. -->
+      <NativeFile Include="$(RuntimePack)native/*.so;$(RuntimePack)native/*.dex" Exclude="$(RuntimePack)native/libmscor*.so" />
+    </ItemGroup>
+    <RemoveDir Directories="$(ManagedDir);$(BundleDir)" />
+    <Copy SourceFiles="@(ManagedFile)" DestinationFolder="$(ManagedDir)" />
+    <Copy SourceFiles="@(NativeFile)" DestinationFolder="$(BundleDir)" />
+    <ZipDirectory SourceDirectory="$(ManagedDir)" DestinationFile="$(BundleDir)managed.zip" />
+  </Target>
+
+</Project>

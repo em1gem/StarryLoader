@@ -14,6 +14,18 @@ internal object Bootstrap {
     private const val AUTHORITIES = 0x01010018
     private const val INIT_ORDER = 0x0101001a
 
+    const val MANAGED_ASSET = "assets/starryloader/managed.zip"
+    val DEX_FILES = listOf("classes.dex", "libSystem.Security.Cryptography.Native.Android.dex")
+    val LIBRARIES = listOf(
+        "libstarry.so",
+        "libcoreclr.so",
+        "libclrjit.so",
+        "libSystem.Native.so",
+        "libSystem.Globalization.Native.so",
+        "libSystem.IO.Compression.Native.so",
+        "libSystem.Security.Cryptography.Native.Android.so",
+    )
+
     private const val LIBRARY_FOLDER = "lib/arm64-v8a"
     private val DEX_FILE = Regex("classes(\\d*)\\.dex")
 
@@ -22,16 +34,21 @@ internal object Bootstrap {
         val lastDex = module.zipEntryMap.toArray()
             .mapNotNull { DEX_FILE.matchEntire(it.name) }
             .maxOf { it.groupValues[1].toIntOrNull() ?: 1 }
-        module.zipEntryMap.add(ByteInputSource(bundledFile("classes.dex.bin"), "classes${lastDex + 1}.dex"))
+        DEX_FILES.forEachIndexed { index, name ->
+            module.zipEntryMap.add(ByteInputSource(fileForCopies(name), "classes${lastDex + 1 + index}.dex"))
+        }
+        module.zipEntryMap.add(ByteInputSource(fileForCopies("managed.zip"), MANAGED_ASSET))
         addProvider(module.androidManifest)
     }
 
-    /** The native library goes next to the game's own, in whichever APK holds them. */
-    fun addLibrary(module: ApkModule) {
+    /** The native libraries go next to the game's own, in whichever APK holds them. */
+    fun addLibraries(module: ApkModule) {
         val gameLibrary = module.zipEntryMap.getInputSource("$LIBRARY_FOLDER/libil2cpp.so") ?: return
-        val library = ByteInputSource(bundledFile("libstarry.so.bin"), "$LIBRARY_FOLDER/libstarry.so")
-        library.method = gameLibrary.method
-        module.zipEntryMap.add(library)
+        for (name in LIBRARIES) {
+            val library = ByteInputSource(fileForCopies(name), "$LIBRARY_FOLDER/$name")
+            library.method = gameLibrary.method
+            module.zipEntryMap.add(library)
+        }
     }
 
     private fun addProvider(manifest: AndroidManifestBlock) {
