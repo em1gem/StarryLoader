@@ -26,8 +26,7 @@ internal object StarIcon {
             GameEdition.FREE -> "star.png"
             GameEdition.HD -> "star-hd.png"
         }
-        return checkNotNull(StarIcon::class.java.getResourceAsStream(name)) { "$name is missing from the patcher" }
-            .use { it.readBytes() }
+        return bundledFile(name)
     }
 
     private fun foregroundId(module: ApkModule, iconPath: String): Int? =

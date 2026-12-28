@@ -40,7 +40,9 @@ class GamePatcher(private val edition: GameEdition, private val kind: CopyKind, 
             if (!manifest.isSplit) {
                 setLabel(manifest)
                 StarIcon.apply(module, edition)
+                Bootstrap.addCode(module)
             }
+            Bootstrap.addLibrary(module)
             if (module.hasTableBlock()) {
                 // Libraries look resources up by the running package name, so the table has to match it.
                 module.tableBlock.getPackages(edition.packageName).asSequence().toList()

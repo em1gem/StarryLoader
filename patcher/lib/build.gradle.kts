@@ -24,3 +24,19 @@ dependencies {
 tasks.test {
     useJUnitPlatform()
 }
+
+// Copies carry the DEX file and the native library from the bootstrap module.
+val bootstrapFiles = tasks.register<Sync>("bootstrapFiles") {
+    dependsOn(":bootstrap:assembleRelease")
+    from(zipTree(rootProject.file("bootstrap/build/outputs/apk/release/bootstrap-release-unsigned.apk"))) {
+        include("classes.dex", "lib/arm64-v8a/libstarry.so")
+        // Android builds drop .so files they find among a library's resources.
+        eachFile { path = "starry/patcher/$name.bin" }
+        includeEmptyDirs = false
+    }
+    into(layout.buildDirectory.dir("bootstrap"))
+}
+
+sourceSets.main {
+    resources.srcDir(bootstrapFiles)
+}

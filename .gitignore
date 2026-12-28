@@ -20,6 +20,7 @@ obj/
 build/
 .gradle/
 .kotlin/
+.cxx/
 .vs/
 *.user
 local.properties
