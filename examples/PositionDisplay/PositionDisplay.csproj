@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Build with: dotnet build -p:GameAssemblies=(folder with the assemblies generated from your game) -->
+  <PropertyGroup>
+    <!-- Keep net6.0. From net7.0 on, "new WaitForSeconds(1)" compiles to the constructor for a memory address. -->
+    <TargetFramework>net6.0</TargetFramework>
+    <CheckEolTargetFramework>false</CheckEolTargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <StarryLoader Condition="'$(StarryLoader)' == ''">../../runtime/StarryLoader.Host/bin/Release/net8.0/</StarryLoader>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="$(StarryLoader)StarryLoader.dll;$(StarryLoader)0Harmony.dll" Private="false" />
+    <Reference Include="$(StarryLoader)Il2CppInterop.Runtime.dll;$(StarryLoader)Il2CppInterop.Common.dll" Private="false" />
+    <Reference Include="$(GameAssemblies)/Assembly-CSharp.dll;$(GameAssemblies)/Il2Cppmscorlib.dll" Private="false" />
+    <Reference Include="$(GameAssemblies)/UnityEngine.CoreModule.dll;$(GameAssemblies)/UnityEngine.IMGUIModule.dll;$(GameAssemblies)/UnityEngine.PhysicsModule.dll;$(GameAssemblies)/UnityEngine.TextRenderingModule.dll" Private="false" />
+  </ItemGroup>
+
+  <Target Name="CheckGameAssemblies" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(GameAssemblies)/Assembly-CSharp.dll')" Text="Set GameAssemblies to the folder with the assemblies generated from your game." />
+  </Target>
+
+</Project>
