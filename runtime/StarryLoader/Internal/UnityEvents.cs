@@ -17,6 +17,9 @@ internal static class UnityEvents
     private static LoaderComponent? _component;
     private static bool _lateInitialized;
     private static bool _paused;
+    private static GameObject _object = null!;
+    private static bool _needsGui;
+    private static bool _hasGui;
     private static long _startedAt;
 
     public static LoaderComponent Component =>
@@ -54,16 +57,36 @@ internal static class UnityEvents
         while (LoadedScenes.TryDequeue(out var scene))
         {
             Mods.Run(nameof(StarryMod.OnSceneWasInitialized), mod => mod.OnSceneWasInitialized(scene.Index, scene.Name));
+            StarryEvents.OnSceneWasInitialized.Run(scene.Index, scene.Name);
         }
         Mods.Run(nameof(StarryMod.OnUpdate), static mod => mod.OnUpdate());
+        StarryEvents.OnUpdate.Run();
+        // Unity does extra work every frame for a component with OnGUI, so it only exists once something needs it.
+        if (!_hasGui && (_needsGui || StarryEvents.OnGUI.HasSubscribers))
+        {
+            _hasGui = true;
+            _object.AddComponent<GuiComponent>();
+        }
         ScreenButtons.ShowChanges();
     }
 
-    public static void FixedUpdate() => Mods.Run(nameof(StarryMod.OnFixedUpdate), static mod => mod.OnFixedUpdate());
+    public static void FixedUpdate()
+    {
+        Mods.Run(nameof(StarryMod.OnFixedUpdate), static mod => mod.OnFixedUpdate());
+        StarryEvents.OnFixedUpdate.Run();
+    }
 
-    public static void LateUpdate() => Mods.Run(nameof(StarryMod.OnLateUpdate), static mod => mod.OnLateUpdate());
+    public static void LateUpdate()
+    {
+        Mods.Run(nameof(StarryMod.OnLateUpdate), static mod => mod.OnLateUpdate());
+        StarryEvents.OnLateUpdate.Run();
+    }
 
-    public static void Gui() => Mods.Run(nameof(StarryMod.OnGUI), static mod => mod.OnGUI());
+    public static void Gui()
+    {
+        Mods.Run(nameof(StarryMod.OnGUI), static mod => mod.OnGUI());
+        StarryEvents.OnGUI.Run();
+    }
 
     public static void Pause(bool paused)
     {
@@ -72,11 +95,13 @@ internal static class UnityEvents
             // From here on, Android or the player can end the game without anything being wrong.
             Menu.Guard?.Finish();
             Mods.Run(nameof(StarryMod.OnPause), static mod => mod.OnPause());
+            StarryEvents.OnPause.Run();
             StarryPreferences.Save();
         }
         else if (_paused) // Unity also reports this once when the game starts.
         {
             Mods.Run(nameof(StarryMod.OnResume), static mod => mod.OnResume());
+            StarryEvents.OnResume.Run();
         }
         _paused = paused;
     }
@@ -100,9 +125,9 @@ internal static class UnityEvents
         });
         ClassInjector.RegisterTypeInIl2Cpp<LoaderComponent>(Quiet);
         ClassInjector.RegisterTypeInIl2Cpp<GuiComponent>(Quiet);
-        var gameObject = new GameObject("StarryLoader");
-        UnityEngine.Object.DontDestroyOnLoad(gameObject);
-        _component = gameObject.AddComponent<LoaderComponent>();
+        _object = new GameObject("StarryLoader");
+        UnityEngine.Object.DontDestroyOnLoad(_object);
+        _component = _object.AddComponent<LoaderComponent>();
         _startedAt = Environment.TickCount64;
         StarryLogger.Write(LogLevel.Info, "StarryLoader", $"engine ready, game {StarryEnvironment.GameVersion}");
 
@@ -111,11 +136,7 @@ internal static class UnityEvents
             mod.Run("Registering its types", _ => RegisterTypes(mod.Assembly), mustSucceed: true);
         }
         Mods.Run(nameof(StarryMod.OnInitializeMod), static mod => mod.OnInitializeMod(), mustSucceed: true);
-        // Unity does extra work every frame for each component with OnGUI.
-        if (Mods.Mods.Any(mod => Overrides(mod.Mod, nameof(StarryMod.OnGUI))))
-        {
-            gameObject.AddComponent<GuiComponent>();
-        }
+        _needsGui = Mods.Mods.Any(mod => Overrides(mod.Mod, nameof(StarryMod.OnGUI)));
     }
 
     private static void SceneLoaded(Scene scene)
@@ -123,6 +144,7 @@ internal static class UnityEvents
         var (index, name) = (scene.buildIndex, scene.name);
         LoadedScenes.Enqueue((index, name));
         Mods.Run(nameof(StarryMod.OnSceneWasLoaded), mod => mod.OnSceneWasLoaded(index, name));
+        StarryEvents.OnSceneWasLoaded.Run(index, name);
     }
 
     private static void SceneUnloaded(Scene scene)
@@ -134,6 +156,7 @@ internal static class UnityEvents
             return;
         }
         Mods.Run(nameof(StarryMod.OnSceneWasUnloaded), mod => mod.OnSceneWasUnloaded(index, name));
+        StarryEvents.OnSceneWasUnloaded.Run(index, name);
     }
 
     // Registering a type also registers its base types, so the order doesn't matter.

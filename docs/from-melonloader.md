@@ -29,10 +29,16 @@ After a game update, run `setup` again and rebuild your mods.
 | `MelonMod` | `StarryMod` |
 | `[assembly: MelonInfo(typeof(Core), "Name", "1.0", "Author")]` | `[assembly: StarryInfo(typeof(Core), "Name", "1.0", "Author")]` |
 | `[assembly: MelonGame(...)]`, `MelonColor` | not needed |
+| `MelonPriority`, `MelonAdditionalDependencies`, `MelonOptionalDependencies`, `MelonIncompatibleAssemblies` | `StarryPriority`, `StarryDependencies`, `StarryOptionalDependencies`, `StarryIncompatibleMods` |
+| `MelonGameVersion`, `VerifyLoaderVersion` | `StarryGameVersion`, `StarryLoaderVersion` |
+| `HarmonyDontPatchAll` | same |
+| `OnEarlyInitializeMelon`, `OnPreferencesSaved` | `OnEarlyInitializeMod`, `OnPreferencesSaved` |
 | `OnInitializeMelon`, `OnLateInitializeMelon`, `OnDeinitializeMelon` | `OnInitializeMod`, `OnLateInitializeMod`, `OnDeinitializeMod` |
 | `OnUpdate`, `OnFixedUpdate`, `OnLateUpdate`, `OnGUI`, `OnSceneWasLoaded`, `OnSceneWasInitialized`, `OnSceneWasUnloaded` | same |
 | `OnApplicationQuit` | `OnPause` (see below) |
-| `MelonEvents.OnGUI.Subscribe(...)` | override `OnGUI` |
+| `MelonEvents.OnGUI.Subscribe(...)` | `StarryEvents.OnGUI.Subscribe(...)` |
+| `RegisteredMelons`, `FindMelon`, `Unregister` | `RegisteredMods`, `FindMod`, `Unregister` |
+| `NativeHook<T>` | same, but it takes the delegate itself and not a pointer to it |
 | `LoggerInstance`, `HarmonyInstance` | same |
 | `MelonLogger` | `StarryLogger`, but in patches `Starry<Main>.Logger` |
 | `Melon<Core>.Instance` | `Starry<Main>.Instance` |
@@ -54,7 +60,7 @@ After a game update, run `setup` again and rebuild your mods.
 - **Unity functions that the game doesn't use may be missing.** They are stripped from the build.
 - **Keep the project on `net6.0`.** With a newer target, `new WaitForSeconds(1)` picks the wrong constructor and crashes the game.
 - **The mobile game isn't the PC game.** Classes and scenes can differ, see [Finding classes](finding-classes.md). The Free and HD editions differ too: build for the other one with `-Edition Free` or `-Edition HD`.
-- **Not there yet:** load order, dependencies between mods and a helper for native hooks.
+- **There are no plugins.** Use `OnEarlyInitializeMod` with a low `StarryPriority` for what has to run before other mods.
 
 A mod that fails ten times is turned off until the game restarts. If the game doesn't start any more, the command `safe` starts it once without mods.
 

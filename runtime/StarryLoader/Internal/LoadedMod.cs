@@ -38,6 +38,9 @@ internal sealed class LoadedMod
     /// <summary>True if errors ended the mod, not the player.</summary>
     public bool HasFailed { get; private set; }
 
+    /// <summary>Why the mod turned itself off, if it did.</summary>
+    public string? StopReason { get; private set; }
+
     /// <summary>Runs one callback. Exceptions are logged and never reach the game.</summary>
     public void Run(string callback, Action<StarryMod> action, bool mustSucceed = false)
     {
@@ -63,6 +66,18 @@ internal sealed class LoadedMod
 
     /// <summary>Stops the mod because the player turned it off.</summary>
     public void Stop() => IsRunning = false;
+
+    /// <summary>Stops the mod because it asked for that.</summary>
+    public void Unregister(string reason)
+    {
+        if (!IsRunning)
+        {
+            return;
+        }
+        IsRunning = false;
+        StopReason = reason;
+        StarryLogger.Write(LogLevel.Info, "StarryLoader", $"{Info.Name} turned itself off: {reason}");
+    }
 
     public void ReportError(string message, bool disable = false)
     {

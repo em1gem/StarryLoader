@@ -135,6 +135,7 @@ internal static class Menu
     private static string StatusOf(InstalledMod mod) => mod switch
     {
         { Problem: { } problem } => problem,
+        { Enabled: true, Loaded.StopReason: { } reason } => $"Turned itself off: {reason}",
         { Enabled: false } or { Loaded.IsRunning: true } => "",
         { Loaded.HasFailed: true } => "Stopped after errors. See the log.",
         _ when ModsAreBlocked => "Not running",

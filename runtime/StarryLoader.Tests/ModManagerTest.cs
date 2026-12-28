@@ -131,4 +131,24 @@ public sealed class ModManagerTest : IDisposable
 
         Assert.False(_manager.Mods[0].IsRunning);
     }
+
+    [Fact]
+    public void FindsOtherModsAndLetsAModTurnItselfOff()
+    {
+        ModManager.Current = _manager;
+        try
+        {
+            var mod = LoadTestMod();
+            Assert.Same(mod, StarryMod.FindMod("Test Mod", "Tester"));
+            Assert.Null(StarryMod.FindMod("Test Mod", "Somebody"));
+
+            mod.Unregister("not today");
+            Assert.Empty(StarryMod.RegisteredMods);
+            Assert.Equal("Turned itself off: not today", (string)Menu.Describe()["mods"]![0]!["status"]!);
+        }
+        finally
+        {
+            ModManager.Current = null;
+        }
+    }
 }

@@ -1,7 +1,6 @@
 using System.Reflection;
 using System.Runtime.Loader;
 using HarmonyLib;
-using Mono.Cecil;
 
 namespace StarryLoader.Internal;
 
@@ -11,6 +10,7 @@ internal sealed class ModManager
     private readonly List<LoadedMod> _mods = new();
     private readonly HashSet<LoadedMod> _cleanedUp = new();
     private readonly List<InstalledMod> _installed = new();
+    private readonly List<ModHeader> _headers = new();
 
     public static ModManager? Current { get; set; }
 
@@ -28,28 +28,24 @@ internal sealed class ModManager
         {
             ModList.Failed.Clear();
         }
-        foreach (var path in Directory.GetFiles(directory, "*.dll").OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase))
+        foreach (var mod in LoadOrder.Sort(ReadHeaders(directory)))
         {
+            if (ModList.Disabled.Contains(mod.Id) || !withMods)
+            {
+                _installed.Add(new InstalledMod(mod.Id, mod.Name, mod.Version, mod.Author) { Enabled = !ModList.Disabled.Contains(mod.Id) });
+                continue;
+            }
             try
             {
-                var name = AssemblyName.GetAssemblyName(path);
-                if (ModList.Disabled.Contains(name.Name!) || !withMods)
-                {
-                    _installed.Add(ReadInfo(path, name.Name!));
-                    continue;
-                }
-                Load(AssemblyLoadContext.Default.LoadFromAssemblyName(name));
-            }
-            catch (BadImageFormatException)
-            {
-                // Already reported when the folder was searched.
+                CheckRequirements(mod);
+                Load(AssemblyLoadContext.Default.LoadFromAssemblyName(new AssemblyName(mod.Id)));
+                _headers.Add(mod);
             }
             catch (Exception e)
             {
-                var file = Path.GetFileName(path);
-                Log(LogLevel.Error, $"{file} can't be loaded: {Explain(e)}");
-                ModList.Failed.Set(Path.GetFileNameWithoutExtension(path), true);
-                _installed.Add(new InstalledMod(Path.GetFileNameWithoutExtension(path), file)
+                Log(LogLevel.Error, $"{mod.Name} can't be loaded: {Explain(e)}");
+                ModList.Failed.Set(mod.Id, true);
+                _installed.Add(new InstalledMod(mod.Id, mod.Name, mod.Version, mod.Author)
                 {
                     Problem = $"Can't be loaded: {(IsExplained(e) ? e.Message : "see the log.")}",
                 });
@@ -78,7 +74,11 @@ internal sealed class ModManager
         _mods.Add(mod);
         _installed.Add(new InstalledMod(assembly.GetName().Name!, info.Name, info.Version, info.Author) { Loaded = mod });
         Log(LogLevel.Info, $"loaded {info.Name} {info.Version} by {info.Author}");
-        ApplyPatches(mod);
+        mod.Run(nameof(StarryMod.OnEarlyInitializeMod), static mod => mod.OnEarlyInitializeMod(), mustSucceed: true);
+        if (mod.IsRunning && !assembly.IsDefined(typeof(HarmonyDontPatchAllAttribute)))
+        {
+            ApplyPatches(mod);
+        }
     }
 
     /// <summary>Remembers the player's choice. Mods stop right away, but only start with the game.</summary>
@@ -98,6 +98,9 @@ internal sealed class ModManager
     }
 
     public LoadedMod? FindMod(Assembly assembly) => _mods.Find(mod => mod.Assembly == assembly);
+
+    /// <summary>The mod that made a call, also if a library of its own did it.</summary>
+    public static LoadedMod? OwnerOf(Assembly caller) => Current?.FindMod(caller) ?? LoadedMod.Current;
 
     public LoadedMod? FindMod(string harmonyId) => _mods.Find(mod => mod.Mod.HarmonyInstance.Id == harmonyId);
 
@@ -139,6 +142,7 @@ internal sealed class ModManager
             }
             RemovePatches(mod.Mod.HarmonyInstance);
             ScreenButtons.RemoveOf(mod);
+            NativeHooks.DetachOf(mod);
             try
             {
                 mod.Mod.OnDeinitializeMod();
@@ -181,13 +185,50 @@ internal sealed class ModManager
         }
     }
 
-    /// <summary>Reads a mod's name from its file, because loading it would let it run code.</summary>
-    private InstalledMod ReadInfo(string path, string id)
+    private static List<ModHeader> ReadHeaders(string directory)
     {
-        using var assembly = AssemblyDefinition.ReadAssembly(path);
-        var info = assembly.CustomAttributes.FirstOrDefault(a => a.AttributeType.FullName == typeof(StarryInfoAttribute).FullName);
-        string Argument(int index) => info?.ConstructorArguments[index].Value as string ?? "";
-        return new InstalledMod(id, info == null ? id : Argument(1), Argument(2), Argument(3)) { Enabled = !ModList.Disabled.Contains(id) };
+        var headers = new List<ModHeader>();
+        foreach (var path in Directory.GetFiles(directory, "*.dll"))
+        {
+            try
+            {
+                headers.Add(ModHeader.Read(path));
+            }
+            catch (BadImageFormatException)
+            {
+                // Already reported when the folder was searched.
+            }
+        }
+        return headers;
+    }
+
+    private void CheckRequirements(ModHeader mod)
+    {
+        if (mod.MinimumLoader is { } minimum && Version.Parse(minimum) > Version.Parse(StarryEnvironment.LoaderVersion))
+        {
+            throw new ModException($"it needs StarryLoader {minimum} or newer. Update the StarryLoader app, then update this copy in it.");
+        }
+        if (mod.GameVersions.Count > 0 && !mod.GameVersions.Contains(StarryEnvironment.GameVersion))
+        {
+            throw new ModException($"it is made for game version {string.Join(" or ", mod.GameVersions)}, and this is {StarryEnvironment.GameVersion}.");
+        }
+        foreach (var needed in mod.Dependencies)
+        {
+            if (_headers.Exists(other => other.Id == needed) || File.Exists(Path.Combine(StarryEnvironment.UserLibsDirectory, needed + ".dll")))
+            {
+                continue;
+            }
+            throw new ModException(_installed.Find(other => other.Id == needed) switch
+            {
+                null => $"it needs {needed}, which isn't installed.",
+                { Enabled: false } other => $"it needs {other.Name}, which is turned off.",
+                var other => $"it needs {other.Name}, which could not be loaded.",
+            });
+        }
+        if (_headers.Find(other => mod.IncompatibleMods.Contains(other.Id) || other.IncompatibleMods.Contains(mod.Id)) is { } conflict)
+        {
+            throw new ModException($"it can't run together with {conflict.Name}. Turn one of them off.");
+        }
     }
 
     private static string Explain(Exception e) => IsExplained(e) ? e.Message : e.ToString();

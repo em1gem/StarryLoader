@@ -16,7 +16,7 @@ public static class StarryButtons
     /// <see cref="StarryButton.IsHeld"/> matters.</param>
     [MethodImpl(MethodImplOptions.NoInlining)]
     public static StarryButton Add(string text, Action? onTap = null) =>
-        ScreenButtons.Add(new StarryButton(text, onTap, OwnerOf(Assembly.GetCallingAssembly())));
+        ScreenButtons.Add(new StarryButton(text, onTap, ModManager.OwnerOf(Assembly.GetCallingAssembly())));
 
     /// <summary>Adds a button that is either on or off.</summary>
     /// <param name="text">What it says. Its place on the screen is also remembered under this text.</param>
@@ -24,9 +24,7 @@ public static class StarryButtons
     /// <param name="onChange">Receives the new state after each tap.</param>
     [MethodImpl(MethodImplOptions.NoInlining)]
     public static StarryToggle AddToggle(string text, bool isOn, Action<bool>? onChange = null) =>
-        ScreenButtons.Add(new StarryToggle(text, isOn, onChange, OwnerOf(Assembly.GetCallingAssembly())));
-
-    private static LoadedMod? OwnerOf(Assembly caller) => ModManager.Current?.FindMod(caller) ?? LoadedMod.Current;
+        ScreenButtons.Add(new StarryToggle(text, isOn, onChange, ModManager.OwnerOf(Assembly.GetCallingAssembly())));
 }
 
 /// <summary>A button made with <see cref="StarryButtons.Add"/>.</summary>
