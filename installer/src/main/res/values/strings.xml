@@ -17,6 +17,9 @@
     <string name="action_copy_details">Copy details</string>
     <string name="details_copied">Details copied</string>
 
+    <string name="menu_button">Show the mod menu button in the game</string>
+    <string name="menu_button_unreached">Update the copy to use this setting: %1$s</string>
+
     <string name="step_prepare">Getting ready</string>
     <string name="step_check">Checking %1$s</string>
     <string name="step_patch">Patching %1$s</string>

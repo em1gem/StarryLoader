@@ -4,7 +4,12 @@ import com.reandroid.apk.ApkModule
 import com.reandroid.arsc.chunk.xml.AndroidManifestBlock
 import java.io.File
 
-class GamePatcher(private val edition: GameEdition, private val kind: CopyKind, private val key: SigningKey) {
+class GamePatcher(
+    private val edition: GameEdition,
+    private val kind: CopyKind,
+    private val key: SigningKey,
+    private val installer: InstallerApp?,
+) {
 
     /** Throws if [apk] is not an untouched part of a supported game version. */
     fun check(apk: File) {
@@ -40,7 +45,7 @@ class GamePatcher(private val edition: GameEdition, private val kind: CopyKind, 
             if (!manifest.isSplit) {
                 setLabel(manifest)
                 StarIcon.apply(module, edition)
-                Bootstrap.addCode(module)
+                Bootstrap.addCode(module, installer)
             }
             Bootstrap.addLibraries(module)
             if (module.hasTableBlock()) {

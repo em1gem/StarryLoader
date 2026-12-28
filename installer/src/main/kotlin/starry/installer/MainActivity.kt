@@ -16,8 +16,10 @@ import android.widget.Button
 import android.widget.ProgressBar
 import android.widget.RadioButton
 import android.widget.RadioGroup
+import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
+import java.util.concurrent.Executors
 
 class MainActivity : Activity() {
 
@@ -27,7 +29,10 @@ class MainActivity : Activity() {
     private lateinit var secondary: Button
     private lateinit var progress: ProgressBar
     private lateinit var status: TextView
+    private lateinit var menuButton: Switch
 
+    // One thread, so quick changes arrive in order.
+    private val settingsThread = Executors.newSingleThreadExecutor()
     private var games: List<InstalledGame> = emptyList()
     private var shownPrompt: Intent? = null
 
@@ -40,6 +45,9 @@ class MainActivity : Activity() {
         secondary = findViewById(R.id.secondary)
         progress = findViewById(R.id.progress)
         status = findViewById(R.id.status)
+        menuButton = findViewById(R.id.menu_button)
+        menuButton.isChecked = !MenuButtonSwitch.isHidden(this)
+        menuButton.setOnCheckedChangeListener { _, visible -> setMenuButtonHidden(!visible) }
         editions.setOnCheckedChangeListener { _, _ -> render(InstallJob.state) }
     }
 
@@ -48,6 +56,11 @@ class MainActivity : Activity() {
         refreshGames()
         InstallJob.listener = ::onState
         onState(InstallJob.state)
+    }
+
+    override fun onDestroy() {
+        settingsThread.shutdown()
+        super.onDestroy()
     }
 
     override fun onPause() {
@@ -106,6 +119,7 @@ class MainActivity : Activity() {
         launch.setOnClickListener {
             game?.let { startActivity(packageManager.getLaunchIntentForPackage(it.copyPackage)) }
         }
+        menuButton.show(!running && games.any { it.copy != null })
         progress.show(state is JobState.Working)
         status.show(state != JobState.Idle || game == null)
 
@@ -137,6 +151,18 @@ class MainActivity : Activity() {
                 } else {
                     showSecondary(R.string.action_copy_details) { copyDetails(state.details) }
                 }
+            }
+        }
+    }
+
+    private fun setMenuButtonHidden(hidden: Boolean) {
+        MenuButtonSwitch.setHidden(this, hidden)
+        val copies = games.filter { it.copy != null }
+        settingsThread.execute {
+            val unreached = copies.filterNot { MenuButtonSwitch.send(applicationContext, it) }
+            if (unreached.isNotEmpty()) runOnUiThread {
+                val names = unreached.joinToString { it.edition.displayName }
+                Toast.makeText(this, getString(R.string.menu_button_unreached, names), Toast.LENGTH_LONG).show()
             }
         }
     }

@@ -15,7 +15,7 @@ class InstalledGame(val edition: GameEdition, val versionName: String, val apks:
     companion object {
         fun findAll(context: Context): List<InstalledGame> = GameEdition.entries.mapNotNull { find(context, it) }
 
-        private fun find(context: Context, edition: GameEdition): InstalledGame? {
+        fun find(context: Context, edition: GameEdition): InstalledGame? {
             val info = context.packageManager.findPackage(edition.packageName) ?: return null
             val app = info.applicationInfo
             val paths = listOf(app.sourceDir) + app.splitSourceDirs.orEmpty()

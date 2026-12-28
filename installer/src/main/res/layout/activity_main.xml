@@ -76,6 +76,16 @@
             android:id="@+id/secondary"
             style="@style/Button.Outlined" />
 
+        <Switch
+            android:id="@+id/menu_button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="28dp"
+            android:minHeight="48dp"
+            android:text="@string/menu_button"
+            android:textColor="@color/text"
+            android:textSize="16sp" />
+
         <Space
             android:layout_width="match_parent"
             android:layout_height="0dp"

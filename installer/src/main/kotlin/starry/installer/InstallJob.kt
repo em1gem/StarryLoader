@@ -3,6 +3,7 @@ package starry.installer
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -17,6 +18,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 import starry.patcher.CopyKind
 import starry.patcher.GamePatcher
+import starry.patcher.InstallerApp
 import starry.patcher.PatchException
 import starry.patcher.SigningKey
 import starry.patcher.sha256
@@ -113,7 +115,7 @@ object InstallJob {
         fun execute() {
             try {
                 val key = step(R.string.step_prepare) { prepare() }
-                val patcher = GamePatcher(game.edition, CopyKind.PLAYER, key)
+                val patcher = GamePatcher(game.edition, CopyKind.PLAYER, key, thisApp())
                 game.apks.forEach { apk ->
                     step(R.string.step_check, apk) { patcher.check(apk) }
                     doneBytes += apk.length()
@@ -124,6 +126,7 @@ object InstallJob {
                     step(R.string.step_waiting) { installer.commit() }
                 }
                 waitForAndroid()
+                InstalledGame.find(context, game.edition)?.let { MenuButtonSwitch.send(context, it) }
             } finally {
                 steps.shutdownNow()
             }
@@ -144,6 +147,11 @@ object InstallJob {
                 throw JobFailure(context.getString(R.string.error_other_key, CopyKind.PLAYER.label(game.edition)))
             }
             return key
+        }
+
+        private fun thisApp(): InstallerApp {
+            val info = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
+            return InstallerApp(info.packageName, InstalledCopy(info).signerSha256)
         }
 
         private fun patchInto(installer: CopyInstaller, patcher: GamePatcher, apk: File) {

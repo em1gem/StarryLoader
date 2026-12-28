@@ -25,7 +25,7 @@ class BootstrapTest {
         add("classes.dex")
         add("classes2.dex")
 
-        Bootstrap.addCode(module)
+        Bootstrap.addCode(module, null)
 
         Bootstrap.DEX_FILES.forEachIndexed { index, name ->
             assertArrayEquals(fileForCopies(name), content("classes${3 + index}.dex"))
@@ -37,7 +37,7 @@ class BootstrapTest {
     fun `registers a private provider that starts first`() {
         add("classes.dex")
 
-        Bootstrap.addCode(module)
+        Bootstrap.addCode(module, null)
 
         val provider = module.androidManifest.applicationElement.getElements("provider").next()
         fun value(id: Int) = provider.searchAttributeByResourceId(id)
@@ -48,10 +48,35 @@ class BootstrapTest {
     }
 
     @Test
+    fun `lets only the app that made the copy reach its settings`() {
+        add("classes.dex")
+
+        Bootstrap.addCode(module, InstallerApp("com.example.installer", "ab12"))
+
+        val provider = module.androidManifest.applicationElement.getElements("provider").asSequence().last()
+        fun value(id: Int) = provider.searchAttributeByResourceId(id)
+        assertEquals(Bootstrap.SETTINGS_PROVIDER, value(0x01010003).valueAsString)
+        assertEquals("com.example.game.starry.starryloader.settings", value(0x01010018).valueAsString)
+        assertEquals(":starryloader", value(0x01010011).valueAsString)
+        assertTrue(value(0x01010010).valueAsBoolean)
+        assertEquals("com.example.installer\nab12\n", String(content(Bootstrap.INSTALLER_ASSET)))
+    }
+
+    @Test
+    fun `has no way in when no app made the copy`() {
+        add("classes.dex")
+
+        Bootstrap.addCode(module, null)
+
+        assertEquals(1, module.androidManifest.applicationElement.getElements("provider").asSequence().count())
+        assertFalse(module.zipEntryMap.contains(Bootstrap.INSTALLER_ASSET))
+    }
+
+    @Test
     fun `adds the assemblies with the managed host among them`() {
         add("classes.dex")
 
-        Bootstrap.addCode(module)
+        Bootstrap.addCode(module, null)
 
         val names = ZipInputStream(content(Bootstrap.MANAGED_ASSET).inputStream()).use { zip ->
             generateSequence { zip.nextEntry }.map { it.name }.toSet()

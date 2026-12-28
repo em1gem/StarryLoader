@@ -36,7 +36,7 @@ class SigningTest {
         ApkSignatures.sign(unsignedApk("raw.apk"), apk, key)
 
         assertThrows(PatchException::class.java) {
-            GamePatcher(GameEdition.FREE, CopyKind.PLAYER, key).check(apk)
+            GamePatcher(GameEdition.FREE, CopyKind.PLAYER, key, null).check(apk)
         }
     }
 

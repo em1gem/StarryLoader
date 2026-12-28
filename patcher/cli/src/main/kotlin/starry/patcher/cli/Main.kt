@@ -22,7 +22,7 @@ fun main(args: Array<String>) {
         val apks = input.listFiles { file -> file.extension == "apk" }.orEmpty().sortedBy { it.name }
         val base = apks.find { it.name == "base.apk" } ?: throw PatchException("No base.apk found in $input.")
         val edition = GamePatcher.editionOf(base)
-        val patcher = GamePatcher(edition, CopyKind.DEVELOPER, loadOrCreateKey(keyFile))
+        val patcher = GamePatcher(edition, CopyKind.DEVELOPER, loadOrCreateKey(keyFile), installer = null)
         apks.forEach { apk ->
             println("Checking ${apk.name}")
             patcher.check(apk)
