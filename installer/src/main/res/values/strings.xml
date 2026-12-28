@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">StarryLoader</string>
-    <string name="intro">Makes a separate, modifiable copy of Fractal Space from the game on this phone. The original is not changed.\n\nUnofficial. Not made or supported by the game\'s developer.</string>
+    <string name="intro">Makes a separate, modifiable copy of the game on this phone. Your original stays as it is.</string>
+    <string name="unofficial">Unofficial. Not made or supported by the developer of Fractal Space.</string>
     <string name="choose_edition">Which version?</string>
-    <string name="edition_ready">%1$s (%2$s)</string>
-    <string name="edition_has_copy">%1$s (%2$s), copy installed</string>
+    <string name="edition_ready">Version %1$s</string>
+    <string name="edition_has_copy">Version %1$s, copy installed</string>
     <string name="no_game">Fractal Space was not found. Install it from Google Play, then come back.</string>
 
     <string name="action_install">Make and install copy</string>

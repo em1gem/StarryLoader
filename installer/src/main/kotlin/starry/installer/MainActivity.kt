@@ -7,6 +7,9 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.TextAppearanceSpan
 import android.view.View
 import android.view.WindowManager
 import android.widget.Button
@@ -66,15 +69,24 @@ class MainActivity : Activity() {
         games = InstalledGame.findAll(this)
         editions.removeAllViews()
         games.forEachIndexed { index, game ->
-            val label = if (game.copy == null) R.string.edition_ready else R.string.edition_has_copy
-            val button = RadioButton(this).apply {
-                id = index + 1
-                text = getString(label, game.edition.displayName, game.versionName)
-            }
+            val button = layoutInflater.inflate(R.layout.edition_row, editions, false) as RadioButton
+            button.id = index + 1
+            button.text = describe(game)
             editions.addView(button)
         }
         val index = games.indexOfFirst { it.edition == selected }.coerceAtLeast(0)
         if (games.isNotEmpty()) editions.check(index + 1)
+    }
+
+    private fun describe(game: InstalledGame): CharSequence {
+        val detail = if (game.copy == null) R.string.edition_ready else R.string.edition_has_copy
+        return SpannableStringBuilder(game.edition.displayName)
+            .append("\n")
+            .append(
+                getString(detail, game.versionName),
+                TextAppearanceSpan(this, R.style.EditionDetail),
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+            )
     }
 
     private fun selectedGame(): InstalledGame? = games.getOrNull(editions.checkedRadioButtonId - 1)
@@ -82,22 +94,24 @@ class MainActivity : Activity() {
     private fun render(state: JobState) {
         val game = selectedGame()
         val running = InstallJob.isRunning
-        findViewById<View>(R.id.edition_title).show(games.size > 1)
         for (i in 0 until editions.childCount) editions.getChildAt(i).isEnabled = !running
         keepScreenOn(running)
 
         primary.show(!running && game != null)
         primary.setText(if (game?.copy == null) R.string.action_install else R.string.action_update)
         primary.setOnClickListener { game?.let { InstallJob.start(this, it) } }
+        // Once there is a copy, playing it is the main thing to do and updating comes second.
+        emphasize(primary, state is JobState.NeedsConfirmation || game?.copy == null)
         launch.show(!running && game?.copy != null)
         launch.setOnClickListener {
             game?.let { startActivity(packageManager.getLaunchIntentForPackage(it.copyPackage)) }
         }
         progress.show(state is JobState.Working)
+        status.show(state != JobState.Idle || game == null)
 
         when (state) {
             JobState.Idle -> {
-                status.text = if (game == null) getString(R.string.no_game) else ""
+                if (game == null) status.setText(R.string.no_game)
                 secondary.show(false)
             }
             is JobState.Working -> {
@@ -125,6 +139,11 @@ class MainActivity : Activity() {
                 }
             }
         }
+    }
+
+    private fun emphasize(button: Button, filled: Boolean) {
+        button.setBackgroundResource(if (filled) R.drawable.button_filled else R.drawable.button_outlined)
+        button.setTextColor(getColor(if (filled) R.color.on_gold else R.color.text))
     }
 
     private fun showSecondary(text: Int, action: () -> Unit) {
