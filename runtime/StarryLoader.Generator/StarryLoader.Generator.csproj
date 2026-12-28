@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Deterministic>true</Deterministic>
+    <PathMap>$(MSBuildProjectDirectory)=/StarryLoader.Generator</PathMap>
+    <DebugType>none</DebugType>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Cpp2IL/Cpp2IL.Core.csproj" />
+    <ProjectReference Include="../../third_party/Il2CppInterop/Il2CppInterop.Generator/Il2CppInterop.Generator.csproj" />
+  </ItemGroup>
+
+  <Target Name="Bundle" AfterTargets="Build">
+    <PropertyGroup>
+      <FilesDir>$(IntermediateOutputPath)files/</FilesDir>
+    </PropertyGroup>
+    <ItemGroup>
+      <GeneratorFile Include="$(OutputPath)*.dll" />
+    </ItemGroup>
+    <RemoveDir Directories="$(FilesDir)" />
+    <Copy SourceFiles="@(GeneratorFile)" DestinationFolder="$(FilesDir)" />
+    <MakeDir Directories="$(MSBuildProjectDirectory)/bin/bundle" />
+    <ZipDirectory SourceDirectory="$(FilesDir)" DestinationFile="$(MSBuildProjectDirectory)/bin/bundle/generator.zip" Overwrite="true" />
+  </Target>
+
+</Project>
