@@ -158,6 +158,38 @@ select_edition() {
     if [ -n "$free" ]; then echo Free; else echo HD; fi
 }
 
+sha256() {
+    local line
+    if command -v sha256sum >/dev/null; then line=$(sha256sum <"$1"); else line=$(shasum -a 256 <"$1"); fi
+    printf '%s\n' "${line%% *}"
+}
+
+# send WHAT FOLDER_ON_PHONE FILE...
+send() {
+    local what=$1 folder=$2 attempt count file names received
+    shift 2
+    # A bad USB connection can change a file on the way without adb noticing.
+    for attempt in 1 2 3; do
+        run "$what" "$adb" push "$@" "$folder/" >/dev/null || exit 1
+        names=
+        for file in "$@"; do names="$names '$folder/${file##*/}'"; done
+        received=$(phone "sha256sum$names") || exit 1
+        # Keeps only the damaged files for the next attempt.
+        count=$#
+        while [ "$count" -gt 0 ]; do
+            file=$1
+            shift
+            case $received in
+                *"$(sha256 "$file")  $folder/${file##*/}"*) ;;
+                *) set -- "$@" "$file" ;;
+            esac
+            count=$((count - 1))
+        done
+        [ $# -gt 0 ] || return 0
+    done
+    fail "$what failed: files keep arriving damaged. Try another USB cable or port."
+}
+
 # install_copy FOLDER PACKAGE ONLY_CODE
 install_copy() {
     local options='-r' session id apk name result
@@ -171,7 +203,7 @@ install_copy() {
 
     trap '"$adb" shell "rm -rf $temp_on_phone" >/dev/null 2>&1 </dev/null' EXIT
     phone "rm -rf $temp_on_phone; mkdir -p $temp_on_phone" >/dev/null || exit 1
-    run 'Sending the game' "$adb" push "$@" "$temp_on_phone/" >/dev/null || exit 1
+    send 'Sending the game' "$temp_on_phone" "$@"
     session=$(phone "pm install-create $options") || exit 1
     id=$(printf '%s\n' "$session" | sed -nE 's/.*\[([0-9]+)\].*/\1/p')
     [ -n "$id" ] || fail "Android did not start the installation: $session"
@@ -194,7 +226,7 @@ Either copy $files/key.p12 from that computer, or uninstall the modded game on t
 }
 
 setup() {
-    local java dotnet chosen game copy version mine apks paths path patched code generator hash source assemblies old only_code data escaped
+    local java dotnet chosen game copy version mine apks paths path patched code generator source assemblies old only_code data escaped
     java=$(find_tool java 'Install Java 17 or later, for example from https://adoptium.net' "${JAVA_HOME:-}/bin/java") || exit 1
     # macOS has a java command that only says Java is missing.
     "$java" -version >/dev/null 2>&1 || fail 'Install Java 17 or later, for example from https://adoptium.net'
@@ -225,8 +257,7 @@ setup() {
     run 'Making the modded game' "$java" -cp "$kit/patcher/*" starry.patcher.cli.MainKt "$apks" "$patched" "$files/key.p12" "$code" >/dev/null || exit 1
 
     generator=$kit/generator/StarryLoader.Generator.dll
-    if command -v sha256sum >/dev/null; then hash=$(sha256sum <"$generator"); else hash=$(shasum -a 256 <"$generator"); fi
-    source="$version $(printf '%s' "${hash%% *}" | tr a-f A-F)"
+    source="$version $(sha256 "$generator" | tr a-f A-F)"
     assemblies=$mine/assemblies
     if ! has_marker "$assemblies" "$source"; then
         echo 'Generating the assemblies for mods'
@@ -247,7 +278,7 @@ setup() {
     if [ "$(phone "cat $data/interop/source.txt 2>/dev/null || true")" != "$source" ]; then
         echo 'Sending the assemblies'
         phone "rm -rf $data/interop.new; mkdir -p $data/Mods $data/interop.new" >/dev/null || exit 1
-        run 'Sending the assemblies' "$adb" push "$assemblies/." "$data/interop.new" >/dev/null || exit 1
+        send 'Sending the assemblies' "$data/interop.new" "$assemblies"/*
         phone "rm -rf $data/interop && mv $data/interop.new $data/interop" >/dev/null || exit 1
     fi
     open_game_folder "$copy" || exit 1
@@ -324,11 +355,11 @@ deploy() {
     name=$(basename "$dll" .dll)
     # Sending a mod means wanting to try it, even if it was off or crashed the game last time.
     phone "am force-stop $package; mkdir -p $data/Mods; rm -f $data/startup-crashes; [ ! -f $data/disabled-mods ] || sed -i '/^$name\$/d' $data/disabled-mods" >/dev/null || exit 1
-    run 'Sending the mod' "$adb" push "$dll" "$data/Mods/" >/dev/null || exit 1
+    send 'Sending the mod' "$data/Mods" "$dll"
     for library in "$(dirname "$dll")"/*.dll; do
         [ "$library" != "$dll" ] || continue
         phone "mkdir -p $data/UserLibs" >/dev/null || exit 1
-        run 'Sending a library' "$adb" push "$library" "$data/UserLibs/" >/dev/null || exit 1
+        send 'Sending a library' "$data/UserLibs" "$library"
     done
     open_game_folder "$package" || exit 1
     restart_with_log "$package"

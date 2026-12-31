@@ -58,6 +58,22 @@ function Invoke-Adb([string] $what, [string[]] $arguments) { Invoke-Tool $what $
 
 function Invoke-Phone([string] $command) { Invoke-Adb 'A command on the phone' @('shell', $command) }
 
+function Send-Files([string] $what, [string[]] $files, [string] $folder) {
+    $left = $files
+    # A bad USB connection can change a file on the way without adb noticing.
+    foreach ($attempt in 1..3) {
+        Invoke-Adb $what (@('push') + $left + "$folder/") | Out-Null
+        $names = $left | ForEach-Object { "'$folder/$(Split-Path $_ -Leaf)'" }
+        $received = @{}
+        foreach ($line in Invoke-Phone "sha256sum $names") {
+            if ("$line" -match '^(\w{64})\s+.*/(.+)$') { $received[$Matches[2]] = $Matches[1] }
+        }
+        $left = @($left | Where-Object { $received[(Split-Path $_ -Leaf)] -ne (Get-FileHash $_ -Algorithm SHA256).Hash })
+        if ($left.Count -eq 0) { return }
+    }
+    Stop-With "$what failed: files keep arriving damaged. Try another USB cable or port."
+}
+
 function Connect-Phone {
     $sdk = @($env:ANDROID_HOME, "$env:LOCALAPPDATA\Android\Sdk") | Where-Object { $_ } | ForEach-Object { "$_\platform-tools\adb.exe" }
     $script:Adb = Find-Tool 'adb.exe' $sdk 'Install it with: winget install Google.PlatformTools'
@@ -144,7 +160,7 @@ function Install-Copy([string] $folder, [string] $package, [bool] $onlyCode) {
     $apks = @(Get-ChildItem $folder -Filter *.apk | Where-Object { -not $onlyCode -or $_.Name -match '^base\.apk$|^split_config\.arm64' })
     Invoke-Phone "rm -rf $TempOnPhone; mkdir -p $TempOnPhone" | Out-Null
     try {
-        Invoke-Adb 'Sending the game' (@('push') + $apks.FullName + "$TempOnPhone/") | Out-Null
+        Send-Files 'Sending the game' $apks.FullName $TempOnPhone
         $options = if ($onlyCode) { "-r -p $package" } else { '-r' }
         $session = "$(Invoke-Phone "pm install-create $options")"
         if ($session -notmatch '\[(\d+)\]') { Stop-With "Android did not start the installation: $session" }
@@ -220,7 +236,7 @@ function Invoke-Setup {
     if ("$(Invoke-Phone "cat $data/interop/source.txt 2>/dev/null || true")".Trim() -ne $source) {
         Write-Host 'Sending the assemblies'
         Invoke-Phone "rm -rf $data/interop.new; mkdir -p $data/Mods $data/interop.new" | Out-Null
-        Invoke-Adb 'Sending the assemblies' @('push', "$assemblies\.", "$data/interop.new") | Out-Null
+        Send-Files 'Sending the assemblies' (Get-ChildItem $assemblies -File).FullName "$data/interop.new"
         Invoke-Phone "rm -rf $data/interop && mv $data/interop.new $data/interop" | Out-Null
     }
     Open-GameFolder $copy
@@ -281,11 +297,11 @@ function Send-Mod {
     $name = [IO.Path]::GetFileNameWithoutExtension($dll)
     # Sending a mod means wanting to try it, even if it was off or crashed the game last time.
     Invoke-Phone "am force-stop $package; mkdir -p $data/Mods; rm -f $data/startup-crashes; [ ! -f $data/disabled-mods ] || sed -i '/^$name`$/d' $data/disabled-mods" | Out-Null
-    Invoke-Adb 'Sending the mod' @('push', $dll, "$data/Mods/") | Out-Null
+    Send-Files 'Sending the mod' $dll "$data/Mods"
     $libraries = @(Get-ChildItem (Split-Path $dll) -Filter *.dll | Where-Object { $_.FullName -ne $dll })
     if ($libraries) {
         Invoke-Phone "mkdir -p $data/UserLibs" | Out-Null
-        Invoke-Adb 'Sending libraries' (@('push') + $libraries.FullName + "$data/UserLibs/") | Out-Null
+        Send-Files 'Sending libraries' $libraries.FullName "$data/UserLibs"
     }
     Open-GameFolder $package
     Restart-WithLog $package
