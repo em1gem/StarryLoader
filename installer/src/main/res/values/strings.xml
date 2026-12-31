@@ -32,6 +32,10 @@
     <string name="mod_too_large">This file is too large to be a mod.</string>
     <string name="add_mod_title">Add %1$s?</string>
     <string name="mod_warning">Mods are programs. Only add ones you trust.</string>
+    <string name="bugs_title">Found a bug?</string>
+    <string name="bugs">Don\'t use /\u2060bug in the game\'s Discord for the modded copy.\n\nBug in a mod: tell the person who made the mod.\n\nBug in StarryLoader: open an issue on its GitHub page.</string>
+    <string name="mod_bugs">Found a bug in this mod? Tell %1$s, who made it. Don\'t use /\u2060bug in the game\'s Discord.</string>
+    <string name="log_bugs">Bug in a mod? Send this to the person who made it. Don\'t use /\u2060bug in the game\'s Discord.</string>
     <string name="log">Log</string>
     <string name="no_log">The game has not been started yet.</string>
     <string name="menu_button">Star button in the game</string>

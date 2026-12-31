@@ -17,6 +17,7 @@ class LogActivity : CopyPage() {
         if (log.isNullOrEmpty()) {
             text(getString(R.string.no_log), muted = true)
         } else {
+            text(getString(R.string.log_bugs))
             button(R.string.action_copy_log) { copyText(log) }
             add<TextView>(R.layout.log) { it.text = log }
             scrollToEnd()

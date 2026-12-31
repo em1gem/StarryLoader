@@ -22,6 +22,10 @@ If Windows refuses to run the script: `Set-ExecutionPolicy -Scope CurrentUser Re
 
 After a game update, run `setup` again and rebuild your mods.
 
+## Before you share a mod
+
+Say where players can report bugs in it, for example a Discord thread or a GitHub page. StarryLoader tells them to go to the author in `StarryInfo`, so use a name they can find. Bugs in mods must not go to `/bug` in the game's Discord.
+
 ## What is called what
 
 | MelonLoader | StarryLoader |

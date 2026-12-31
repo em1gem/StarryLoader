@@ -1,5 +1,7 @@
 # Installing StarryLoader
 
+> **Don't use `/bug` in the game's Discord for the modded copy.** Report a bug in a mod to the person who made that mod, and a bug in StarryLoader [on GitHub](https://github.com/em1gem/StarryLoader/issues). The game's developers can't fix either.
+
 You need:
 
 - a 64-bit phone with Android 12L or newer
@@ -19,6 +21,8 @@ You now have a second game called "Fractal Space (Starry)" with its own save. Th
 ## Adding mods
 
 A mod is a `.dll` file. In StarryLoader, open **Mods**, tap **Add a mod file** and choose it. Changes apply when the game restarts.
+
+If a mod has a bug, tell the person who made it. The app shows the name when you add the mod.
 
 Mods made for MelonLoader on PC don't work here.
 
@@ -48,7 +52,7 @@ Uninstalling the modded copy deletes its save. Uninstalling StarryLoader deletes
 | "Made with another key" | Restore your key backup. Without one you have to uninstall the copy, which deletes its save. |
 | Android blocks the install because of the developer | See below. |
 
-To report a problem, open an [issue](https://github.com/em1gem/StarryLoader/issues) with your phone model, Android version and the text from **Log > Copy log**. Read it before you post it: mods can write anything there.
+If the problem goes away when you turn a mod off, it belongs to that mod: send the log to the person who made it. For a problem with StarryLoader itself, open an [issue](https://github.com/em1gem/StarryLoader/issues) with your phone model, Android version and the text from **Log > Copy log**. Read the log before you post it: mods can write anything there.
 
 ## If Android asks for a verified developer
 

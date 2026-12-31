@@ -68,7 +68,7 @@ class MainActivity : Page() {
         val copy = copies[game.edition]
         if (!game.isSupported) text(getString(R.string.unsupported, game.versionName))
         if (game.copy == null) {
-            if (game.isSupported) button(R.string.action_make, filled = true) { startJob(game) }
+            if (game.isSupported) button(R.string.action_make, filled = true) { explainBugs(game) }
             return
         }
         val outdated = game.isSupported && copy != null && copy.outdated.isNotEmpty()
@@ -83,6 +83,13 @@ class MainActivity : Page() {
         }
         row(getString(R.string.copy_options)) { open(CopyActivity::class.java, game) }
         switchRow(getString(R.string.menu_button), null, !MenuButton.isHidden(this)) { setMenuButtonHidden(!it) }
+    }
+
+    private fun explainBugs(game: InstalledGame) {
+        dialog(getString(R.string.bugs_title), getString(R.string.bugs))
+            .setPositiveButton(R.string.action_continue) { _, _ -> startJob(game) }
+            .setNegativeButton(R.string.action_cancel, null)
+            .show()
     }
 
     private fun startJob(game: InstalledGame) {

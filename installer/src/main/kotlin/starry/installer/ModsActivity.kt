@@ -71,6 +71,7 @@ class ModsActivity : CopyPage() {
             append(getString(R.string.mod_detail, info.version, info.author))
             old?.info?.let { append('\n').append(getString(R.string.mod_replaces, it.version)) }
             append("\n\n").append(getString(R.string.mod_warning))
+            append("\n\n").append(getString(R.string.mod_bugs, info.author))
         }
         dialog(getString(R.string.add_mod_title, info.name), message)
             .setPositiveButton(R.string.action_add) { _, _ -> change { it.addMod(info, dll, old) } }

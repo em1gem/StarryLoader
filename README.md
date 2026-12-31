@@ -6,6 +6,7 @@ This is an unofficial fan project. It comes with no part of the game: you need y
 
 - **Players:** [Install StarryLoader](docs/install.md)
 - **Modders:** [Make a mod](docs/from-melonloader.md), [find classes in the game](docs/finding-classes.md) and [add pages to its menu](docs/game-helpers.md)
+- **Found a bug?** [Who to tell](docs/install.md#if-something-goes-wrong). Never use `/bug` in the game's Discord for the modded copy.
 - [Privacy](docs/privacy.md)
 - [Licences](docs/licences.md)
 
