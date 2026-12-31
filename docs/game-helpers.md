@@ -23,7 +23,8 @@ public override void OnSceneWasInitialized(int buildIndex, string sceneName)
 ```
 
 - A page has room for 12 controls, in two columns. For places of your own, use the methods of `StarryUI` with `_page.Transform`.
-- `AddMenuButton` puts a button in the list on the right of the main menu, which is also the pause menu. All mods together have room for about two.
+- `AddMenuButton` puts a button on the **Mods** page, which opens from the main menu and the pause menu. The page scrolls, so there is room for every mod. The button can open a page or do something right away. In 0.2.0 it went straight into the main menu.
+- Back on your page returns to the **Mods** page. `_page.Hide()` closes both.
 - The game only draws its menu in the main menu and while paused. For buttons during play, use `StarryButtons`.
 - The controls are the game's own `UIButton`, `UIToggle`, `UISlider`, `UILabel` and `UIInput`, so you can change them further.
 - They disappear if the mod is turned off.

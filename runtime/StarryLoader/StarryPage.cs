@@ -8,16 +8,19 @@ namespace StarryLoader;
 /// </summary>
 public class StarryPage
 {
-    private const int Rows = 6, RowHeight = 115, ColumnWidth = 800, FirstRow = 285, ColumnDistance = 440;
+    internal const int ColumnWidth = 800, ControlHeight = 100;
+
+    private const int Rows = 6, RowHeight = 115, FirstRow = 285, ColumnDistance = 440;
 
     // Above the main menu, but below the game's own popups.
-    private const int Depth = 40;
+    internal const int Depth = 40;
 
     private static StarryPage? _open;
 
     private readonly GameObject _page;
     private readonly LoadedMod? _owner;
     private UIPanel? _hidden;
+    private StarryPage? _returnTo;
     private int _used;
 
     internal StarryPage(string title, LoadedMod? owner)
@@ -43,8 +46,11 @@ public class StarryPage
         NGUITools.AddWidgetCollider(window);
         GameControls.Copy("Options/Title", _page.transform, "Title", null).GetComponent<UILabel>().text = title;
         var back = GameControls.Copy("Options/Back", _page.transform, "Back", null).GetComponent<UIButton>();
-        EventDelegate.Set(back.onClick, GameControls.Callback(owner, "Back", Hide));
+        EventDelegate.Set(back.onClick, GameControls.Callback(owner, "Back", GoBack));
     }
+
+    /// <summary>True if Back on a page that was opened from this one comes back here.</summary>
+    internal bool IsReturnedTo { get; init; }
 
     /// <summary>For controls at places of your own, with the methods of <see cref="StarryUI"/>.</summary>
     public Transform Transform => _page.transform;
@@ -61,6 +67,7 @@ public class StarryPage
         {
             return;
         }
+        _returnTo = _open is { IsReturnedTo: true } ? _open : _open?._returnTo;
         HideOpen();
         _open = this;
         var main = GameControls.Menu?.Find("Main");
@@ -85,6 +92,16 @@ public class StarryPage
         if (_open == this)
         {
             _open = null;
+        }
+    }
+
+    private void GoBack()
+    {
+        var target = _returnTo;
+        Hide();
+        if (target is { Exists: true })
+        {
+            target.Show();
         }
     }
 
@@ -133,6 +150,10 @@ public class StarryPage
         {
             throw new InvalidOperationException($"A page has room for {Rows * 2} controls. Put the rest on another page.");
         }
-        return (number % 2 == 0 ? -ColumnDistance : ColumnDistance, FirstRow - number / 2 * RowHeight);
+        return GridPlaceOf(number);
     }
+
+    /// <summary>The same places, without an end.</summary>
+    internal static (float X, float Y) GridPlaceOf(int number) =>
+        (number % 2 == 0 ? -ColumnDistance : ColumnDistance, FirstRow - number / 2 * RowHeight);
 }

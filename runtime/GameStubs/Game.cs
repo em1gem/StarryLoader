@@ -25,6 +25,40 @@ public class UIPanel : UIRect
 {
     public UIPanel(IntPtr pointer) : base(pointer) => throw null!;
     public int depth { get => throw null!; set => throw null!; }
+    public UIDrawCall.Clipping clipping { get => throw null!; set => throw null!; }
+    public Texture2D? clipTexture { get => throw null!; set => throw null!; }
+    public Vector2 clipOffset { get => throw null!; set => throw null!; }
+    public Vector4 baseClipRegion { get => throw null!; set => throw null!; }
+}
+
+public class UIDrawCall : MonoBehaviour
+{
+    public UIDrawCall(IntPtr pointer) : base(pointer) => throw null!;
+
+    public enum Clipping
+    {
+        TextureMask = 1,
+    }
+}
+
+public class UIScrollView : MonoBehaviour
+{
+    public UIScrollView(IntPtr pointer) : base(pointer) => throw null!;
+    public Movement movement { get => throw null!; set => throw null!; }
+    public Vector2 customMovement { get => throw null!; set => throw null!; }
+    public bool disableDragIfFits { get => throw null!; set => throw null!; }
+    public void InvalidateBounds() => throw null!;
+
+    public enum Movement
+    {
+        Custom = 3,
+    }
+}
+
+public class UIDragScrollView : MonoBehaviour
+{
+    public UIDragScrollView(IntPtr pointer) : base(pointer) => throw null!;
+    public UIScrollView scrollView { get => throw null!; set => throw null!; }
 }
 
 public class UIWidget : UIRect

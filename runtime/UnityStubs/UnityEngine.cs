@@ -176,6 +176,7 @@ namespace UnityEngine
 
     public struct Vector4
     {
+        public Vector4(float x, float y, float z, float w) => throw null!;
     }
 
     public struct Quaternion

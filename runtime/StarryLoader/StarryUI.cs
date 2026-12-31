@@ -20,20 +20,11 @@ public static class StarryUI
     [MethodImpl(MethodImplOptions.NoInlining)]
     public static StarryPage AddPage(string title) => new(title, Owner(Assembly.GetCallingAssembly()));
 
-    /// <summary>Adds a button to the list on the right of the main menu. There is room for about two in total.</summary>
-    /// <param name="text">What it says.</param>
+    /// <summary>Adds a button to the page that opens with the main menu's Mods button. The page lists the buttons of all mods.</summary>
+    /// <param name="text">What it says, normally the mod's name.</param>
     /// <param name="onTap">For example a page's <see cref="StarryPage.Show"/>.</param>
     [MethodImpl(MethodImplOptions.NoInlining)]
-    public static UIButton AddMenuButton(string text, Action onTap)
-    {
-        const string list = "Main/SmallButtons";
-        var owner = Owner(Assembly.GetCallingAssembly());
-        var parent = GameControls.Menu?.Find(list) ?? throw new InvalidOperationException("The game has no main menu yet.");
-        // The game sorts the list by name, and its own names start with 00 to 12.
-        var button = MakeButton(GameControls.Copy($"{list}/04_Achievements", parent, $"08_{text}", owner), text, onTap, owner);
-        parent.gameObject.GetComponent<UITable>().Reposition();
-        return button;
-    }
+    public static UIButton AddMenuButton(string text, Action onTap) => ModsPage.Add(text, onTap, Owner(Assembly.GetCallingAssembly()));
 
     [MethodImpl(MethodImplOptions.NoInlining)]
     public static UILabel AddLabel(Transform parent, string text, Vector3 position, int width = 800, int height = 100, int fontSize = 50) =>
@@ -193,7 +184,7 @@ public static class StarryUI
         };
     }
 
-    private static UIButton MakeButton(GameObject copy, string text, Action onTap, LoadedMod? owner)
+    internal static UIButton MakeButton(GameObject copy, string text, Action onTap, LoadedMod? owner)
     {
         copy.GetComponentInChildren<UILabel>(true).text = text;
         var button = copy.GetComponent<UIButton>();

@@ -46,6 +46,7 @@ public class GameHelpersTest
         Assert.True(places[2].Y < places[0].Y);
         Assert.Equal(12, places.Distinct().Count());
         Assert.Throws<InvalidOperationException>(() => StarryPage.PlaceOf(12));
+        Assert.True(StarryPage.GridPlaceOf(12).Y < places[11].Y);
     }
 
     [Theory]
